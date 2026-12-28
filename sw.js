@@ -27,6 +27,21 @@ self.addEventListener('fetch', function (event) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  /* mushaf pages: keep them once read, so reading works offline */
+  if (url.pathname.indexOf('/mushaf/') >= 0) {
+    event.respondWith(
+      caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          const copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
   /* the build stamp must always come from the network */
   if (url.pathname.endsWith('/version.json')) return;
 
