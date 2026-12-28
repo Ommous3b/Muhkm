@@ -82,7 +82,7 @@ body { background: #f4efec; }
 /* hero */
 .mhk-hero { position: relative; padding-bottom: 4px; }
 .mhk-hero-art { display: block; width: 100%; height: auto; margin: 4px 0 0; }
-.mhk-hero-art-lg { height: 236px; object-fit: cover; object-position: 50% 50%; }
+.mhk-hero-art-lg { height: 182px; object-fit: cover; object-position: 50% 38%; }
 .mhk-hero-small .mhk-hero-art { max-height: 96px; object-fit: cover; object-position: 50% 42%; }
 
 .mhk-welcome {
@@ -397,15 +397,15 @@ body { background: #f4efec; }
 /* bottom nav */
 .mhk-nav {
     margin-top: auto;
-    display: grid; grid-template-columns: repeat(5, 1fr);
-    gap: 2px; padding: 8px 6px 10px;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    gap: 2px; padding: 8px 4px 10px;
     background: linear-gradient(180deg, #072a20, #051f18);
     border-top: 1.5px solid var(--gold-dk);
 }
 .mhk-nav a {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     padding: 6px 2px; border-radius: 12px;
-    font-size: 0.63rem; color: #b9c9bb;
+    font-size: 0.6rem; color: #b9c9bb;
 }
 .mhk-nav a[aria-current="page"] {
     background: linear-gradient(180deg, var(--gold-lt), var(--gold));
@@ -538,7 +538,7 @@ body { background: #f4efec; }
 }
 
 /* ---- bigger banner logo on the home hero ---- */
-.mhk-hero-art-lg { height: 236px; object-fit: cover; object-position: 50% 50%; }
+.mhk-hero-art-lg { height: 182px; object-fit: cover; object-position: 50% 38%; }
 .mhk-juzgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
 .mhk-juz { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px; border: 1px solid var(--line); border-radius: 10px; background: #fffdf6; font: inherit; cursor: pointer; }
 .mhk-juz b { font-size: 0.92rem; color: var(--green-800); }
@@ -632,12 +632,11 @@ const verseHTML = (t) => t.split(/«|»/).map((p, i) => i % 2 ? '<mark class="mh
 /* ---------- chrome ---------- */
 function bar(back) {
   const end = back ? '<a class="mhk-iconbtn" href="#' + back + '" aria-label="رجوع">' + icon('arrowLeft') + '</a>' : '';
-  return '<div class="mhk-bar">' + end + sizeBtn + '</div>';
+  return '<div class="mhk-bar">' + end + '</div>';
 }
 const homeBtn = '<a class="mhk-iconbtn" href="#/" aria-label="الرئيسية">' + icon('home') + '</a>';
-const sizeBtn = '<button type="button" class="mhk-iconbtn" data-act="size-cycle" aria-label="حجم خط الآيات" title="حجم خط الآيات"><span class="mhk-size-glyph">أ</span></button>';
 function nav(active) {
-  const items = [['#/', 'home', 'الرئيسية'], ['#/words', 'layers', 'الكلمات'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/encyclopedia', 'book', 'الموسوعة']];
+  const items = [['#/', 'home', 'الرئيسية'], ['#/words', 'layers', 'الكلمات'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/encyclopedia', 'book', 'الموسوعة'], ['#/settings', 'gear', 'الإعدادات']];
   return '<nav class="mhk-nav" aria-label="أقسام التطبيق">' + items.map(([to, ic, label]) =>
     '<a href="' + to + '"' + (to === active ? ' aria-current="page"' : '') + '>' + icon(ic, 19) + label + '</a>').join('') + '</nav>';
 }
@@ -695,7 +694,7 @@ function home() {
 }
 
 function heroSmall(back) {
-  return '<div class="mhk-hero mhk-hero-small"><div class="mhk-bar">' + homeBtn + sizeBtn +
+  return '<div class="mhk-hero mhk-hero-small"><div class="mhk-bar">' + homeBtn +
     '<a class="mhk-iconbtn" href="#' + back + '" aria-label="رجوع">' + icon('arrowLeft') + '</a></div>' +
     '<img class="mhk-hero-art" src="' + BANNER + '" alt="محكم"></div>';
 }
@@ -1415,11 +1414,6 @@ document.addEventListener('click', (e) => {
     qsize = el.getAttribute('data-v');
     write('muhkam.qsize.v1', qsize);
     render();
-  } else if (act === 'size-cycle') {
-    const order = ['sm', 'md', 'lg'];
-    qsize = order[(order.indexOf(qsize) + 1) % order.length];
-    write('muhkam.qsize.v1', qsize);
-    render();
   } else if (act === 'plan-pick') {
     const cur = readPlan() || { memorisedJuz: 30, minutes: 30 };
     const v = parseInt(el.getAttribute('data-v'), 10);
@@ -1475,7 +1469,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'a4570348bc';
+const BUILD = 'e5ca1a3a2a';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
