@@ -1,5 +1,5 @@
 /* محكم service worker: opens with no connection, and still fetches new content */
-const CACHE = 'muhkam-shell-31ba8c65d3';
+const CACHE = 'muhkam-shell-70b6c0e6bc';
 const SHELL = ['./', './index.html', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'];
 
 self.addEventListener('install', function (event) {
@@ -46,7 +46,7 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname.endsWith('/version.json')) return;
 
   /* content: always try the network first, fall back to the last copy seen */
-  if (url.pathname.endsWith('/data.json')) {
+  if (url.pathname.endsWith('/data.json') || url.pathname.endsWith('/adhkar.json')) {
     event.respondWith(
       fetch(req).then(function (res) {
         const copy = res.clone();

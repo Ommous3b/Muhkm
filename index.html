@@ -589,6 +589,10 @@ body { background: #f4efec; }
     text-align: justify; word-spacing: 0.06em;
 }
 .mhk-mv { border-radius: 4px; }
+.mhk-adh-card { margin: 0 0 10px; }
+.mhk-adh-text { font-family: var(--quran); font-size: 1.05rem; line-height: 2.1; color: #1d3226; }
+.mhk-adh-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(29,50,38,.1); font-size: .78rem; color: #6b6a52; }
+.mhk-adh-ref { flex: 1 1 100%; }
 .mhk-mv.is-mut { background: rgba(233, 199, 110, 0.28); }
 .mhk-mnum {
     display: inline-flex; align-items: center; justify-content: center;
@@ -716,6 +720,7 @@ function home() {
   ];
   const rows = [
     ['#/mushaf', 'book', 'المصحف', 'القرآن كاملاً بالرسم العثماني', ''],
+    ['#/adhkar', 'bulb', 'أذكار حصن المسلم', '٢٨٧ ذكراً بتخريجها', ''],
     ['#/numbers', 'hash', 'الأرقام في القرآن', D.numbers.length + ' عدداً بمواضعها', ''],
     ['#/fractions', 'share', 'الأنصبة في القرآن', (D.fractions || []).length + ' نصيباً بمواضعه', ''],
     ['#/plan', 'calendar', 'خطة الحفظ', 'جديد ومراجعة كل يوم', ''],
@@ -1472,6 +1477,56 @@ function mushafScreen() {
     '</div>' + nav('#/mushaf') + foot + '</div>';
 }
 
+
+/* ---------- أذكار حصن المسلم ---------- */
+const adhkar = { data: null, failed: false };
+function loadAdhkar() {
+  if (adhkar.data || adhkar.loading) return;
+  adhkar.loading = true;
+  fetch('adhkar.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((o) => { adhkar.loading = false; if (!o) { adhkar.failed = true; } else { adhkar.data = o; } render(); })
+    .catch(() => { adhkar.loading = false; adhkar.failed = true; render(); });
+}
+const ADH_NOTE = 'النص والتخريج كما في كتاب حصن المسلم للقحطاني. الذكر اللي ما اتأكدش لفظه من نسختين اتحطش هنا.';
+function adhkarScreen() {
+  loadAdhkar();
+  let body;
+  if (!adhkar.data) {
+    body = '<p class="mhk-meta" style="text-align:center;padding:18px 0">' +
+      (adhkar.failed ? 'تعذّر تحميل الأذكار. اتأكدي من الاتصال وحاولي تاني.' : 'بتحمّل الأذكار…') + '</p>';
+  } else {
+    const rows = adhkar.data.chapters.map((c, i) =>
+      '<a class="mhk-row" href="#/adhkar/' + i + '"><span class="mhk-row-ico">' + icon('bulb', 18) + '</span>' +
+      '<span class="mhk-row-text"><span class="mhk-row-name">' + c.n + '</span>' +
+      '<span class="mhk-row-sub">' + c.a.length + ' ذكر</span></span>' +
+      '<span class="mhk-row-go">' + icon('chevron', 13) + '</span></a>').join('');
+    body = '<div class="mhk-rows">' + rows + '</div>';
+  }
+  return '<div class="mhk-screen">' + heroSmall('/') +
+    '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار حصن المسلم</div>' +
+    '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + ADH_NOTE + '</p>' +
+    body + '</div>' + nav('#/') + foot + '</div>';
+}
+function adhkarChapter(i) {
+  loadAdhkar();
+  if (!adhkar.data) {
+    return '<div class="mhk-screen">' + heroSmall('/') +
+      '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار</div>' +
+      '<p class="mhk-meta" style="text-align:center;padding:18px 0">بتحمّل الأذكار…</p></div>' + nav('#/') + foot + '</div>';
+  }
+  const c = adhkar.data.chapters[i];
+  if (!c) return notFound();
+  const cards = c.a.map((a) =>
+    '<div class="mhk-card mhk-adh-card"><div class="mhk-adh-text">' + esc(a.t) + '</div>' +
+    '<div class="mhk-adh-meta"><span>التكرار: ' + esc(String(a.c)) + '</span>' +
+    (a.r ? '<span class="mhk-adh-ref">' + esc(a.r) + '</span>' : '') + '</div></div>').join('');
+  return '<div class="mhk-screen">' + heroSmall('/') +
+    '<div class="mhk-sheet"><div class="mhk-sheet-title">' + c.n + '</div>' +
+    '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + c.a.length + ' ذكر · النص والتخريج كما في الكتاب</p>' +
+    cards + '<p style="text-align:center;margin:14px 0 0"><a class="mhk-btn" href="#/adhkar">رجوع للأبواب</a></p>' +
+    '</div>' + nav('#/') + foot + '</div>';
+}
 /* ---------- router ---------- */
 const app = document.getElementById('app');
 function routePath() { return (location.hash || '#/').replace(/^#/, '') || '/'; }
@@ -1498,6 +1553,8 @@ function render() {
   else if (/^\/g\/\d+\/\d+$/.test(p)) { const q = p.split('/'); app.innerHTML = groupScreen(+q[2], +q[3]); }
   else if (p === '/settings') app.innerHTML = settingsScreen();
   else if (p === '/name') app.innerHTML = nameScreen(true);
+  else if (p === '/adhkar') app.innerHTML = adhkarScreen();
+  else if (/^\/adhkar\/\d+$/.test(p)) app.innerHTML = adhkarChapter(+p.split('/')[2]);
   else if (p === '/mushaf' || /^\/mushaf\/\d+$/.test(p)) {
     const want = /^\/mushaf\/(\d+)$/.test(p) ? parseInt(p.split('/')[2], 10) : (mushaf.page || mushafLastPage());
     mushaf.page = Math.max(1, Math.min(MUSHAF_PAGES, want));
@@ -1641,7 +1698,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '6672fa1761';
+const BUILD = '70b6c0e6bc';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
