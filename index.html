@@ -840,7 +840,9 @@ function orderRepeated(list) {
       if (!A.length || !B.length) continue;
       let m = 0;
       A.forEach(function (a) { if (B.some(function (b) { return tokSame(a, b); })) m++; });
-      if (m / (A.length + B.length - m) >= 0.5) uni(i, j);
+      /* one phrase contained in the other is the same wording family */
+      const contained = (m === A.length || m === B.length) && Math.min(A.length, B.length) >= 2;
+      if (contained || m / (A.length + B.length - m) >= 0.5) uni(i, j);
     }
   }
   const groups = {}, order = [];
@@ -2291,7 +2293,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '087e45b714';
+const BUILD = '21bf60b207';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
