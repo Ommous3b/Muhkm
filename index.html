@@ -635,6 +635,31 @@ body { background: #f4efec; }
     border: 1.5px solid #e3d3a8; background: #fdf8ea; color: var(--ink);
     font-family: var(--ui); font-size: 0.9rem;
 }
+
+/* ---- عدّاد التسبيح ---- */
+.mhk-encourage-end { text-align: center; margin: 18px 0 0; font-size: 1rem; animation: mhkFade .5s ease both; }
+@keyframes mhkFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.mhk-tas-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 14px; }
+.mhk-tas-chip {
+    border: 1px solid rgba(29,50,38,.18); background: #fffdf7; color: #2c4636;
+    border-radius: 999px; padding: 7px 13px; font-family: var(--quran); font-size: .92rem; line-height: 1.6;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mhk-tas-chip.is-on { background: #2c4636; border-color: #2c4636; color: #f8f1de; }
+.mhk-tas-tap { display: block; width: 100%; border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mhk-tas-ring {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    margin: 4px auto 8px; width: min(70vw, 250px); aspect-ratio: 1 / 1; border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, #fffdf7 0%, #f4e9cf 100%);
+    border: 2px solid var(--gold); box-shadow: 0 6px 18px rgba(5,34,26,.16), inset 0 0 0 9px #fffdf7;
+    transition: transform .08s ease;
+}
+.mhk-tas-tap:active .mhk-tas-ring { transform: scale(.985); }
+.mhk-tas-num { font-family: var(--quran); font-size: 3.6rem; font-weight: 700; color: var(--green-800); line-height: 1; }
+.mhk-tas-hint { font-size: .72rem; color: #8a6a25; margin-top: 8px; }
+.mhk-tas-foot { display: flex; justify-content: flex-start; padding: 2px 2px 0; }
+.mhk-tas-reset { background: none; border: 0; color: #6b6a52; font-family: inherit; font-size: .82rem; text-decoration: underline; padding: 9px 2px; cursor: pointer; }
+.mhk-tas-reset.is-ask { color: #8c2f2f; font-weight: 700; text-decoration: none; }
 </style>
 </head>
 <body>
@@ -656,6 +681,9 @@ let expanded = new Set();
 let openNums = new Set();
 let shown = {};
 let quiz = null;
+const THANKS = ['أحسنت', 'بارك الله فيك', 'تقبّل الله', 'ربنا يبارك فيك', 'جزاك الله خيراً'];
+let tasbih = read('muhkam.tasbih.v1', null) || { k: 0, n: {} };
+const TASBIH_LIST = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَّهِ', 'اللَّهُ أَكْبَرُ', 'لَا إِلَهَ إِلَّا اللَّهُ', 'أَسْتَغْفِرُ اللَّهَ', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ'];
 
 /* ---------- helpers ---------- */
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -683,7 +711,8 @@ const P = {
   flag: '<path d="M6 3.6v17"/><path d="M6 4.6h11l-2 4 2 4H6"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   share: '<circle cx="7" cy="7" r="2.4"/><circle cx="17" cy="17" r="2.4"/><path d="M7 9.4 17 14.6"/><path d="M7 4.6v4.8"/>',
-  text: '<path d="M5 7h14"/><path d="M8 12h11"/><path d="M11 17h8"/>'
+  text: '<path d="M5 7h14"/><path d="M8 12h11"/><path d="M11 17h8"/>',
+  beads: '<circle cx="12" cy="5.4" r="2.1"/><circle cx="18.2" cy="9.4" r="2.1"/><circle cx="18.2" cy="15.6" r="2.1"/><circle cx="12" cy="19.4" r="2.1"/><circle cx="5.8" cy="15.6" r="2.1"/><circle cx="5.8" cy="9.4" r="2.1"/>'
 };
 const icon = (name, size = 20) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[name] + '</svg>';
 
@@ -797,6 +826,7 @@ function home() {
   const rows = [
     ['#/mushaf', 'book', 'المصحف', 'القرآن كاملاً بالرسم العثماني', ''],
     ['#/adhkar', 'bulb', 'أذكار حصن المسلم', adhkarCountLabel(), ''],
+    ['#/tasbih', 'beads', 'عدّاد التسبيح', 'سبحة رقمية تحفظ عدّك', ''],
     ['#/numbers', 'hash', 'الأرقام في القرآن', D.numbers.length + ' عدداً بمواضعها', ''],
     ['#/fractions', 'share', 'الأنصبة في القرآن', (D.fractions || []).length + ' نصيباً بمواضعه', ''],
     ['#/plan', 'calendar', 'خطة الحفظ', 'جديد ومراجعة كل يوم', ''],
@@ -1585,6 +1615,18 @@ function loadAdhkar() {
     .then((o) => { adhkar.loading = false; if (!o) { adhkar.failed = true; } else { adhkar.data = o; } render(); })
     .catch(() => { adhkar.loading = false; adhkar.failed = true; render(); });
 }
+function tasbihScreen() {
+  const k = Math.max(0, Math.min(TASBIH_LIST.length - 1, tasbih.k || 0));
+  const n = ((tasbih.n || {})[k]) || 0;
+  return '<div class="mhk-screen">' + heroSmall('/') +
+    '<div class="mhk-sheet"><div class="mhk-sheet-title">عدّاد التسبيح</div>' +
+    '<div class="mhk-tas-chips">' + TASBIH_LIST.map((t, i) =>
+      '<button type="button" class="mhk-tas-chip' + (i === k ? ' is-on' : '') + '" data-act="tas-pick" data-i="' + i + '" aria-pressed="' + (i === k) + '">' + t + '</button>').join('') + '</div>' +
+    '<button type="button" class="mhk-tas-tap" data-act="tas-inc" aria-label="اضغط للتسبيح">' +
+    '<span class="mhk-tas-ring"><span class="mhk-tas-num" id="tas-num">' + n + '</span><span class="mhk-tas-hint">اضغط للتسبيح</span></span></button>' +
+    '<div class="mhk-tas-foot"><button type="button" class="mhk-tas-reset" data-act="tas-reset">تصفير</button></div>' +
+    '</div>' + nav(null) + foot + '</div>';
+}
 function adhkarScreen() {
   loadAdhkar();
   let body;
@@ -1629,10 +1671,17 @@ function adhkarChapter(i) {
       '<button type="button" class="mhk-adh-count' + (v >= n ? ' is-done' : '') + '" data-act="adh-count" data-i="' + i + '" data-k="' + k + '" data-n="' + n + '">' + label + '</button>' +
       (a.r ? '<span class="mhk-adh-ref">' + esc(a.r) + '</span>' : '') + '</div></div>';
   }).join('');
+  const chapterDone = c.a.length > 0 && c.a.every((a, k) => {
+    const n = Math.max(1, parseInt(a.c, 10) || 1);
+    return (adhCounts[i + ':' + k] || 0) >= n;
+  });
+  const closing = chapterDone
+    ? '<p class="mhk-encourage mhk-encourage-end">' + esc(THANKS[i % THANKS.length]) + '</p>'
+    : '';
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">' + c.n + '</div>' +
     '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + c.a.length + ' ذكر · النص والتخريج كما في الكتاب</p>' +
-    cards + '<p style="text-align:center;margin:14px 0 0"><a class="mhk-btn" href="#/adhkar">رجوع للأبواب</a></p>' +
+    cards + closing + '<p style="text-align:center;margin:14px 0 0"><a class="mhk-btn" href="#/adhkar">رجوع للأبواب</a></p>' +
     '<p style="text-align:center;margin:10px 0 0"><button type="button" class="mhk-adh-reset" data-act="adh-reset" data-i="' + i + '">ابدأ الباب من جديد</button></p>' +
     '</div>' + nav('#/') + foot + '</div>';
 }
@@ -1717,6 +1766,7 @@ function renderInner() {
   else if (/^\/g\/\d+\/\d+$/.test(p)) { const q = p.split('/'); app.innerHTML = groupScreen(+q[2], +q[3]); }
   else if (p === '/settings') app.innerHTML = settingsScreen();
   else if (p === '/name') app.innerHTML = nameScreen(true);
+  else if (p === '/tasbih') app.innerHTML = tasbihScreen();
   else if (p === '/adhkar') app.innerHTML = adhkarScreen();
   else if (/^\/adhkar\/\d+$/.test(p)) app.innerHTML = adhkarChapter(+p.split('/')[2]);
   else if (p === '/mushaf' || /^\/mushaf\/\d+$/.test(p)) {
@@ -1827,6 +1877,39 @@ document.addEventListener('click', (e) => {
     qsize = el.getAttribute('data-v');
     write('muhkam.qsize.v1', qsize);
     render();
+  } else if (act === 'tas-inc') {
+    const k = tasbih.k || 0;
+    tasbih.n = tasbih.n || {};
+    const v = (tasbih.n[k] || 0) + 1;
+    tasbih.n[k] = v;
+    write('muhkam.tasbih.v1', tasbih);
+    const num = document.getElementById('tas-num');
+    if (num) num.textContent = v;
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
+  } else if (act === 'tas-pick') {
+    tasbih.k = parseInt(el.getAttribute('data-i'), 10) || 0;
+    write('muhkam.tasbih.v1', tasbih);
+    render();
+  } else if (act === 'tas-reset') {
+    const k = tasbih.k || 0;
+    if (el.getAttribute('data-armed') !== '1') {
+      el.setAttribute('data-armed', '1');
+      el.classList.add('is-ask');
+      el.textContent = 'متأكد؟ اضغط تاني';
+      setTimeout(function () {
+        if (el.getAttribute('data-armed') === '1') {
+          el.removeAttribute('data-armed');
+          el.classList.remove('is-ask');
+          el.textContent = 'تصفير';
+        }
+      }, 4000);
+      return;
+    }
+    tasbih.n = tasbih.n || {};
+    tasbih.n[k] = 0;
+    write('muhkam.tasbih.v1', tasbih);
+    render();
+    window.scrollTo(0, 0);
   } else if (act === 'adh-reset') {
     const ci = el.getAttribute('data-i');
     Object.keys(adhCounts).forEach(function (k) { if (k.indexOf(ci + ':') === 0) delete adhCounts[k]; });
@@ -1843,9 +1926,17 @@ document.addEventListener('click', (e) => {
     el.textContent = v >= n ? 'تم ✓' : v + ' / ' + n;
     if (v >= n) {
       el.classList.add('is-done');
-      flashThanks(el, function () { el.textContent = 'تم ✓'; });
+      el.textContent = 'تم ✓';
       const next = document.getElementById('adh-card-' + ci + '-' + (parseInt(kk, 10) + 1));
-      if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 600);
+      if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
+      else {
+        const ch = (adhkar.data && adhkar.data.chapters[ci]) || null;
+        const allDone = ch && ch.a.every(function (a2, k2) {
+          const nn = Math.max(1, parseInt(a2.c, 10) || 1);
+          return (adhCounts[ci + ':' + k2] || 0) >= nn;
+        });
+        if (allDone) setTimeout(function () { rerenderKeepScroll(); }, 400);
+      }
     }
   } else if (act === 'due-done') {
     const k = el.getAttribute('data-k');
@@ -1919,7 +2010,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '67cd691e20';
+const BUILD = '89ec7b86bb';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
@@ -1929,7 +2020,6 @@ function applyData(o) {
   if (o.updated) D.updated = o.updated;
   return true;
 }
-const THANKS = ['أحسنت', 'بارك الله فيك', 'تقبّل الله', 'ربنا يبارك فيك', 'جزاك الله خيراً'];
 let thanksAt = 0;
 function pickThanks() { thanksAt = (thanksAt + 1) % THANKS.length; return THANKS[thanksAt]; }
 function flashThanks(el, after) {
