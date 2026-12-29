@@ -589,6 +589,7 @@ body { background: #f4efec; }
     text-align: justify; word-spacing: 0.06em;
 }
 .mhk-mv { border-radius: 4px; }
+.mhk-dedication { margin: 2px 2px 10px; text-align: center; font-size: .82rem; line-height: 1.7; color: #4a5a48; }
 .mhk-owner { margin: 14px 0 4px; text-align: center; font-size: .82rem; color: #6b6a52; letter-spacing: .2px; }
 .mhk-due { margin-top: 2px; }
 .mhk-due-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(29,50,38,.08); }
@@ -788,7 +789,9 @@ function home() {
   return '<div class="mhk-screen"><div class="mhk-hero">' + bar(null) +
     '<img class="mhk-hero-logo" src="' + LOGO + '" alt="محكم — متشابهات القرآن الكريم">' +
     '</div>' +
-    '<div class="mhk-sheet">' + dueCard() + '<div class="mhk-sheet-title">مكتبة المتشابهات</div><div class="mhk-tiles">' +
+    '<div class="mhk-sheet">' +
+    '<p class="mhk-dedication">بفضل الله، ثم بدعم زوجي، خرج هذا العمل للنور. جزاه الله خيراً.</p>' +
+    dueCard() + '<div class="mhk-sheet-title">مكتبة المتشابهات</div><div class="mhk-tiles">' +
     tiles.map(([to, ic, name, sub]) => '<a class="mhk-tile" href="' + to + '"><span class="mhk-tile-ico">' + icon(ic, 26) + '</span><span class="mhk-tile-name">' + name + '</span><span class="mhk-tile-sub">' + sub + '</span><span class="mhk-tile-go">' + icon('chevron', 13) + '</span></a>').join('') +
     '</div><div class="mhk-rows">' +
     rows.map(([to, ic, name, sub, count]) => '<a class="mhk-row" href="' + to + '"><span class="mhk-row-ico">' + icon(ic, 19) + '</span><span class="mhk-row-text"><span class="mhk-row-name">' + name + '</span><span class="mhk-row-sub">' + sub + '</span></span>' + (count ? '<span class="mhk-row-count">' + count + '</span>' : '') + '<span class="mhk-row-go">' + icon('chevron', 17) + '</span></a>').join('') +
@@ -1867,7 +1870,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '2eae14da06';
+const BUILD = 'ae552c27a3';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
