@@ -735,6 +735,8 @@ function readDue() {
 function dueItems() {
   const h = new Date().getHours();
   const list = [];
+  list.push({ k: 'quran', label: 'ورد القرآن · ٤ صفحات', to: '#/mushaf' });
+  list.push({ k: 'prayers', label: 'الصلوات الخمس', to: '' });
   if (h >= 4 && h < 11) list.push({ k: 'morning', label: 'أذكار الصباح', to: '#/adhkar/0' });
   if (h >= 15 && h < 19) list.push({ k: 'evening', label: 'أذكار المساء', to: '#/adhkar/1' });
   if (h >= 20 || h < 4) list.push({ k: 'sleep', label: 'أذكار النوم', to: '#/adhkar/28' });
@@ -745,11 +747,12 @@ function dueItems() {
 function dueCard() {
   const items = dueItems();
   if (!items.length) {
-    return '<div class="mhk-card mhk-due"><div class="mhk-card-title">المستحق النهاردة</div>' +
+    return '<div class="mhk-card mhk-due"><div class="mhk-card-title">ورد النهاردة</div>' +
       '<p class="mhk-meta">خلصتي كل حاجة. تمام.</p></div>';
   }
-  return '<div class="mhk-card mhk-due"><div class="mhk-card-title">المستحق النهاردة</div>' +
-    items.map((x) => '<div class="mhk-due-row"><a class="mhk-due-link" href="' + x.to + '">' + x.label + '</a>' +
+  return '<div class="mhk-card mhk-due"><div class="mhk-card-title">ورد النهاردة</div>' +
+    items.map((x) => '<div class="mhk-due-row">' +
+      (x.to ? '<a class="mhk-due-link" href="' + x.to + '">' + x.label + '</a>' : '<span class="mhk-due-link">' + x.label + '</span>') +
       '<button type="button" class="mhk-due-done" data-act="due-done" data-k="' + x.k + '">تم</button></div>').join('') +
     '</div>';
 }
@@ -1913,7 +1916,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '4a2b586de7';
+const BUILD = '8b9dbae301';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
