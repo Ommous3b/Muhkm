@@ -313,10 +313,10 @@ body { background: #f4efec; }
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .mhk-vtext.is-open { display: block; -webkit-line-clamp: unset; overflow: visible; }
-.mhk-hl {
-    background: linear-gradient(180deg, rgba(233, 199, 110, 0.55), rgba(233, 199, 110, 0.85));
-    color: #16321f; border-radius: 4px; padding: 0 2px;
-}
+/* لا تعليم للعبارة المشتركة جوه الآيات: التظليل الذهبي اتشال بطلبها.
+   الخط العريض مش متاح (خط المصحف وزن واحد) والتسطير بيدخل في الحركات،
+   فكل آية بتتقرا بخط واحد ولون واحد في كل الشاشات — ده المقصود مش سهو. */
+.mhk-hl { background: none; color: inherit; font-weight: inherit; border-radius: 0; padding: 0; }
 .mhk-occ-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; }
 .mhk-save-occ {
     flex: 0 0 auto; margin-inline-start: auto; cursor: pointer; min-height: 34px;
@@ -2319,7 +2319,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'e6db49ac81';
+const BUILD = '11f4d629de';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
