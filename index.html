@@ -773,6 +773,12 @@ function notifCard() {
     (perm === 'granted' ? 'التنبيه مفعّل' : 'فعّلي تنبيه الأذكار') + '</button>' +
     (state ? '<p class="mhk-meta" style="margin-top:8px;text-align:center">' + state + '</p>' : '') + '</div>';
 }
+function adhkarCountLabel() {
+  if (!adhkar.data) return 'من حصن المسلم بتخريجه';
+  let n = 0;
+  adhkar.data.chapters.forEach((c) => { n += c.a.length; });
+  return n + ' ذكراً بتخريجه';
+}
 function home() {
   const tiles = [
     ['#/ayat', 'book', 'متشابهات الآيات', 'مقارنة الآيات المتشابهة'],
@@ -781,7 +787,7 @@ function home() {
   ];
   const rows = [
     ['#/mushaf', 'book', 'المصحف', 'القرآن كاملاً بالرسم العثماني', ''],
-    ['#/adhkar', 'bulb', 'أذكار حصن المسلم', '٢٨٧ ذكراً بتخريجها', ''],
+    ['#/adhkar', 'bulb', 'أذكار حصن المسلم', adhkarCountLabel(), ''],
     ['#/numbers', 'hash', 'الأرقام في القرآن', D.numbers.length + ' عدداً بمواضعها', ''],
     ['#/fractions', 'share', 'الأنصبة في القرآن', (D.fractions || []).length + ' نصيباً بمواضعه', ''],
     ['#/plan', 'calendar', 'خطة الحفظ', 'جديد ومراجعة كل يوم', ''],
@@ -1871,7 +1877,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'd37202f680';
+const BUILD = '3420fe12bd';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
