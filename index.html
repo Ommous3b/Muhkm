@@ -597,6 +597,8 @@ body { background: #f4efec; }
 .mhk-due-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(29,50,38,.08); }
 .mhk-due-row:first-of-type { border-top: 0; }
 .mhk-due-link { flex: 1; color: #1d3226; font-weight: 600; text-decoration: none; }
+.mhk-due-done.is-thanks, .mhk-adh-count.is-thanks { background: #2c4636; border-color: #2c4636; color: #fffdf7; font-size: .75rem; opacity: 1; transition: opacity .45s ease; }
+.mhk-due-done.is-thanks.is-fading, .mhk-adh-count.is-thanks.is-fading { opacity: 0; }
 .mhk-due-done { border: 1px solid rgba(29,50,38,.2); background: #fffdf7; color: #2c4636; border-radius: 999px; padding: 5px 14px; font-family: inherit; font-size: .8rem; }
 .mhk-adh-search { margin: 4px 0 8px; }
 .mhk-adh-search input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .95rem; color: #1d3226; }
@@ -1841,14 +1843,19 @@ document.addEventListener('click', (e) => {
     el.textContent = v >= n ? 'تم ✓' : v + ' / ' + n;
     if (v >= n) {
       el.classList.add('is-done');
+      flashThanks(el, function () { el.textContent = 'تم ✓'; });
       const next = document.getElementById('adh-card-' + ci + '-' + (parseInt(kk, 10) + 1));
-      if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250);
+      if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 600);
     }
   } else if (act === 'due-done') {
-    const d = readDue();
-    if (d.k.indexOf(el.getAttribute('data-k')) < 0) d.k.push(el.getAttribute('data-k'));
-    write('muhkam.due.v1', d);
-    render();
+    const k = el.getAttribute('data-k');
+    el.disabled = true;
+    flashThanks(el, function () {
+      const d = readDue();
+      if (d.k.indexOf(k) < 0) d.k.push(k);
+      write('muhkam.due.v1', d);
+      render();
+    });
   } else if (act === 'notif') {
     if (typeof Notification === 'undefined') return;
     Notification.requestPermission().then(function () { render(); });
@@ -1912,7 +1919,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'c72a8b23e1';
+const BUILD = '78fd674273';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
@@ -1921,6 +1928,16 @@ function applyData(o) {
   DATA_FIELDS.forEach((f) => { if (Array.isArray(o[f]) && o[f].length) D[f] = o[f]; });
   if (o.updated) D.updated = o.updated;
   return true;
+}
+const THANKS = ['أحسنت', 'بارك الله فيك', 'تقبّل الله', 'ربنا يبارك فيك', 'جزاك الله خيراً'];
+let thanksAt = 0;
+function pickThanks() { thanksAt = (thanksAt + 1) % THANKS.length; return THANKS[thanksAt]; }
+function flashThanks(el, after) {
+  if (!el) { if (after) after(); return; }
+  el.textContent = pickThanks();
+  el.classList.add('is-thanks');
+  setTimeout(function () { el.classList.add('is-fading'); }, 1500);
+  setTimeout(function () { el.classList.remove('is-thanks'); el.classList.remove('is-fading'); if (after) after(); }, 2000);
 }
 function renderStaleBar() {
   const appEl = document.getElementById('app');
