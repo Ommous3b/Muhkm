@@ -2752,7 +2752,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'a38e42ca';
+const BUILD = 'c646e27f';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
@@ -2818,7 +2818,11 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
     var reloading = false;
+    /* the first worker taking control of a fresh visit is not a reason to reload:
+       only a *new* worker replacing the one that was already running is */
+    var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) { hadController = true; return; }
       if (reloading) return;
       reloading = true;
       location.reload();
