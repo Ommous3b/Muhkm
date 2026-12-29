@@ -759,7 +759,7 @@ function bar(back) {
 }
 const homeBtn = '<a class="mhk-iconbtn" href="#/" aria-label="الرئيسية">' + icon('home') + '</a>';
 function nav(active) {
-  const items = [['#/', 'home', 'الرئيسية'], ['#/words', 'layers', 'الكلمات'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/encyclopedia', 'book', 'الموسوعة'], ['#/mushaf', 'book', 'المصحف'], ['#/settings', 'gear', 'الإعدادات']];
+  const items = [['#/', 'home', 'الرئيسية'], ['#/words', 'layers', 'الكلمات'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/mushaf', 'book', 'المصحف'], ['#/settings', 'gear', 'الإعدادات']];
   return '<nav class="mhk-nav" aria-label="أقسام التطبيق">' + items.map(([to, ic, label]) =>
     '<a href="' + to + '"' + (to === active ? ' aria-current="page"' : '') + '>' + icon(ic, 19) + label + '</a>').join('') + '</nav>';
 }
@@ -957,25 +957,6 @@ function mawadiScreen() {
       r.locs.map((l) => '<span class="mhk-loc">' + sname(l.s) + ' ' + l.a + '</span>').join('') + '</div></div>').join('') +
     (n < D.repeated.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '') +
     '</div>' + nav('') + foot + '</div>';
-}
-
-function encyclopedia() {
-  const totalNum = D.numbers.reduce((a, b) => a + b.count, 0);
-  const totalNumPos = D.numbers.reduce((a, b) => a + (b.positions || b.count), 0);
-  return '<div class="mhk-screen">' + heroSmall('/') +
-    '<div class="mhk-sheet"><div class="mhk-sheet-title">موسوعة المتشابهات</div>' +
-    '<div class="mhk-card"><div class="mhk-card-title"><span class="mhk-card-title-ico">' + icon('book', 18) + '</span>اللي في النسخة دي دلوقتي</div>' +
-    '<p class="mhk-meta"><b>' + D.words.length + '</b> مدخلاً · <b>' + D.meta.ayahs + '</b> آية في المصحف كله · <b>' + D.pairs.length + '</b> زوج من الآيات المتشابهة · <b>' + D.repeated.length + '</b> آية متكررة · <b>' + D.numbers.length + '</b> عدداً في <b>' + totalNum + '</b> موضعاً.</p></div>' +
-    ['#/words|layers|الكلمات والعبارات|' + D.words.length + ' مدخلاً بمواضعها وعدد تكرارها',
-     '#/ayat|book|الآيات المتشابهة|' + D.pairs.length + ' زوجاً مع الفرق',
-     '#/mawadi|pin|المواضع المتكررة|' + D.repeated.length + ' آية في مواضع متعددة',
-     '#/numbers|hash|الأرقام في القرآن|' + D.numbers.length + ' عدداً بألفاظها ومواضعها',
-     '#/fractions|share|الأنصبة في القرآن|' + (D.fractions || []).length + ' نصيباً بمواضعه'].map((row) => {
-      const [to, ic, name, sub] = row.split('|');
-      return '<div style="height:9px"></div><a class="mhk-row" href="' + to + '"><span class="mhk-row-ico">' + icon(ic, 19) + '</span><span class="mhk-row-text"><span class="mhk-row-name">' + name + '</span><span class="mhk-row-sub">' + sub + '</span></span><span class="mhk-row-go">' + icon('chevron', 17) + '</span></a>';
-    }).join('') +
-    tip('عن البيانات', 'نص المصحف برواية حفص عن عاصم (رسم عثماني)، وأسماء السور وأرقام الآيات كلها من النص نفسه. الموسوعة لسه صغيرة وبتكبر مع كل تحديث.') +
-    '</div>' + nav('#/encyclopedia') + foot + '</div>';
 }
 
 function numbersScreen() {
@@ -1293,8 +1274,8 @@ function settingsScreen() {
     notifCard() +
     '<div class="mhk-card"><div class="mhk-card-title">حجم خط الآيات</div><div class="mhk-sizes">' +
     sizes.map(([k, label]) => '<button type="button" class="mhk-size' + (qsize === k ? ' is-on' : '') + '" data-act="size" data-v="' + k + '">' + label + '</button>').join('') + '</div></div>' +
-    '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.<br>الأذكار: نصها وتخريجها من حصن المسلم للقحطاني، وكل ذكر تحته تخريجه. والذكر اللي ما اتأكدش لفظه من نسختين مش موجود.<br>التطبيق من إعداد أم مصعب.</p></div>' +
-    '<div class="mhk-card"><div class="mhk-card-title">نسخة أولى</div><p class="mhk-meta">الشغال دلوقتي: مكتبة المتشابهات، قائمة الكلمات مع البحث، صفحة الكلمة بمواضعها، الأرقام في القرآن، محفوظاتي، اختبار الحفظ، الموسوعة، والإعدادات.<br>لسه مش شغال: لوحة الإدارة (مقفلة)، وزيادة كلمات جديدة على المجموعة الحالية.</p></div>' +
+    '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة، برواية حفص عن عاصم. وأسماء السور وأرقام الآيات كلها من النص نفسه.<br>اللي في النسخة دي: <b>' + D.words.length + '</b> مدخلاً · <b>' + D.pairs.length + '</b> زوجاً من الآيات المتشابهة · <b>' + D.repeated.length + '</b> آية متكررة · <b>' + D.numbers.length + '</b> عدداً.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.<br>الأذكار: نصها وتخريجها من حصن المسلم للقحطاني، وكل ذكر تحته تخريجه. والذكر اللي ما اتأكدش لفظه من نسختين مش موجود.<br>التطبيق من إعداد أم مصعب.</p></div>' +
+    '<div class="mhk-card"><div class="mhk-card-title">نسخة أولى</div><p class="mhk-meta">الشغال دلوقتي: مكتبة المتشابهات، قائمة الكلمات مع البحث، صفحة الكلمة بمواضعها، الأرقام في القرآن، محفوظاتي، اختبار الحفظ، عدّاد التسبيح، والإعدادات.<br>لسه مش شغال: لوحة الإدارة (مقفلة)، وزيادة كلمات جديدة على المجموعة الحالية.</p></div>' +
     '<p class="mhk-meta">المحفوظات وحجم الخط بيتحفظوا على الجهاز ده، ومش بيتزامنوا بين الأجهزة.</p>' +
     '</div>' + nav('#/settings') + foot + '</div>';
 }
@@ -1856,7 +1837,7 @@ function renderInner() {
   else if (p === '/words') app.innerHTML = wordsScreen();
   else if (p === '/ayat') app.innerHTML = ayatScreen();
   else if (p === '/mawadi') app.innerHTML = mawadiScreen();
-  else if (p === '/encyclopedia') app.innerHTML = encyclopedia();
+  else if (p === '/encyclopedia') { location.replace('#/'); return; }
   else if (p === '/numbers') app.innerHTML = numbersScreen();
   else if (p === '/fractions') app.innerHTML = fractionsScreen();
   else if (p === '/saved') app.innerHTML = savedScreen();
@@ -2121,7 +2102,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'e47150ff72';
+const BUILD = '7fc73a5929';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
