@@ -1055,8 +1055,8 @@ function buildQuiz(juz, forcedPool) {
     if (q.type === 'verse') {
       return { type: 'verse', text: q.text, answer: q.answer, options: shuffle(q.base), surah: q.surah, ayah: q.ayah };
     }
-    const others = shuffle(D.words.filter((x) => x.id !== q.w.id)).slice(0, 3).map((x) => x.word);
-    return { type: 'word', w: q.w, occ: q.occ, options: shuffle([q.w.word].concat(others)), surah: q.occ.s };
+    const others = shuffle(D.words.filter((x) => x.id !== q.w.id)).slice(0, 3).map((x) => x.wf || x.word);
+    return { type: 'word', w: q.w, occ: q.occ, options: shuffle([q.w.wf || q.w.word].concat(others)), surah: q.occ.s };
   });
   return { qs: qs, i: 0, choice: null, score: 0, missed: [], juz: juz || 0, line: null };
 }
@@ -1919,7 +1919,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '78fd674273';
+const BUILD = '67cd691e20';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
