@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
-html, body { margin: 0; min-height: 100%; }
+html, body { margin: 0; min-height: 100%; overflow-anchor: none; }
 body { background: #f4efec; }
 
 /* ===== محكم app shell ===== */
@@ -805,12 +805,66 @@ function wantVerse(s, a) {
     .catch(() => { VLOAD[j] = false; });
 }
 function phraseOf(t) { return t.split(/«|»/).filter((x, i) => i % 2).join(' '); }
+/* entries that share wording are one unit of the order, so they can never be split */
+function arTokens(t) {
+  const s = arStrip(String(t).replace(/«|»/g, '')).out, out = [];
+  s.split(/\s+/).forEach(function (w) {
+    w = w.replace(/^(وال|بال|كال|فال|لل|و|ف|ب|ك|ل|ال|أ|إ|ا)/, '');
+    if (w) out.push(w);
+  });
+  return out;
+}
+function tokSame(a, b) {
+  if (a === b) return true;
+  return a.length >= 3 && b.length >= 3 && a.slice(0, 3) === b.slice(0, 3);
+}
+function orderRepeated(list) {
+  const seen = {}, uniq = [];
+  list.forEach(function (r) {
+    if (!r || !r.t || !r.locs) return;
+    const k = arStrip(String(r.t).replace(/«|»/g, '')).out.replace(/\s+/g, '');
+    if (seen[k]) return;
+    seen[k] = true;
+    uniq.push(r);
+  });
+  const sets = uniq.map(function (r) {
+    const t = arTokens(r.t);
+    return t.filter(function (v, i) { return t.indexOf(v) === i; });
+  });
+  const parent = uniq.map(function (_, i) { return i; });
+  function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
+  function uni(a, b) { const ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra; }
+  for (let i = 0; i < uniq.length; i++) {
+    for (let j = i + 1; j < uniq.length; j++) {
+      const A = sets[i], B = sets[j];
+      if (!A.length || !B.length) continue;
+      let m = 0;
+      A.forEach(function (a) { if (B.some(function (b) { return tokSame(a, b); })) m++; });
+      if (m / (A.length + B.length - m) >= 0.5) uni(i, j);
+    }
+  }
+  const groups = {}, order = [];
+  uniq.forEach(function (_, i) {
+    const r = find(i);
+    if (!groups[r]) { groups[r] = []; order.push(r); }
+    groups[r].push(i);
+  });
+  const firstPos = function (r) { const l = (r.locs && r.locs[0]) || { s: 999, a: 999 }; return l.s * 1000 + l.a; };
+  const out = [];
+  order.forEach(function (g) {
+    const items = groups[g].map(function (i) { return uniq[i]; });
+    items.sort(function (a, b) { return firstPos(a) - firstPos(b); });
+    items.forEach(function (r) { out.push(r); });
+  });
+  return out;
+}
+function prepareRepeated() { if (Array.isArray(D.repeated)) D.repeated = orderRepeated(D.repeated); }
 /* the word as it is written in this occurrence: the «…» part of the verse text */
 function occForm(o) { const m = /«([^»]+)»/.exec((o && o.t) || ''); return m ? m[1] : ''; }
 
 /* ---------- chrome ---------- */
 function bar(back) {
-  const end = back ? '<a class="mhk-iconbtn" href="#' + back + '" aria-label="رجوع">' + icon('arrowLeft') + '</a>' : '';
+  const end = back ? '<button type="button" class="mhk-iconbtn" data-act="back" data-fallback="' + back + '" aria-label="رجوع">' + icon('arrowLeft') + '</button>' : '';
   return '<div class="mhk-bar">' + end + '</div>';
 }
 const homeBtn = '<a class="mhk-iconbtn" href="#/" aria-label="الرئيسية">' + icon('home') + '</a>';
@@ -942,7 +996,7 @@ function home() {
 
 function heroSmall(back) {
   return '<div class="mhk-hero mhk-hero-small"><div class="mhk-bar">' + homeBtn +
-    '<a class="mhk-iconbtn" href="#' + back + '" aria-label="رجوع">' + icon('arrowLeft') + '</a></div>' +
+    '<button type="button" class="mhk-iconbtn" data-act="back" data-fallback="' + back + '" aria-label="رجوع">' + icon('arrowLeft') + '</button></div>' +
     '<img class="mhk-hero-art" src="' + BANNER + '" alt="محكم"></div>';
 }
 
@@ -1904,6 +1958,41 @@ function adhRunSearch() {
 const app = document.getElementById('app');
 function routePath() { return (location.hash || '#/').replace(/^#/, '') || '/'; }
 let lastPath = null;
+let routeDepth = 0;
+let navBusy = false;
+/* the app restores scroll itself, so the browser must not do it as well */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+/* every screen is its own history entry, and each entry remembers how far she had scrolled */
+function routeScroll() {
+  const st = history.state || {};
+  if (typeof st.d !== 'number') {
+    st.d = routeDepth + 1;
+    st.key = location.hash;
+    try { history.replaceState(st, '', location.href); } catch (e) {}
+  }
+  routeDepth = st.d;
+  const y = (st.key === location.hash && typeof st.y === 'number') ? st.y : 0;
+  navBusy = true;
+  const put = function () { window.scrollTo(0, y); };
+  requestAnimationFrame(put);
+  setTimeout(put, 90);
+  setTimeout(function () { put(); navBusy = false; }, 300);
+}
+let scrollSaveTimer = 0;
+window.addEventListener('scroll', function () {
+  if (scrollSaveTimer) return;
+  scrollSaveTimer = setTimeout(function () {
+    scrollSaveTimer = 0;
+    if (navBusy) return;
+    try {
+      const st = history.state || {};
+      /* only the entry that owns this screen may record its scroll */
+      if (st.key !== location.hash) return;
+      st.y = window.scrollY;
+      history.replaceState(st, '', location.href);
+    } catch (e) {}
+  }, 150);
+}, { passive: true });
 function render() { renderInner(); renderStaleBar(); }
 let mushafSpot = null;
 function renderInner() {
@@ -1914,7 +2003,7 @@ function renderInner() {
   app.setAttribute('data-qsize', qsize);
   if (!profile) {
     app.innerHTML = nameScreen(false);
-    if (p !== lastPath) { window.scrollTo(0, 0); lastPath = p; }
+    if (p !== lastPath) { lastPath = p; routeScroll(); }
     return;
   }
   if (p === '/') app.innerHTML = home();
@@ -1946,7 +2035,7 @@ function renderInner() {
   }
   else if (/^\/w\d+$/.test(p)) app.innerHTML = wordScreen(p.slice(1));
   else app.innerHTML = notFound();
-  if (p !== lastPath) { window.scrollTo(0, 0); lastPath = p; }
+  if (p !== lastPath) { lastPath = p; routeScroll(); }
   if (p === '/mushaf' || /^\/mushaf\/\d+$/.test(p)) {
     const selS = document.getElementById('mushaf-surah'), selJ = document.getElementById('mushaf-juz');
     if (selS) selS.addEventListener('change', function () { mushafSetPage(pageOfAyah(+this.value, 1)); });
@@ -1991,6 +2080,13 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.getAttribute('data-act');
+  if (act === 'back') {
+    e.preventDefault();
+    const fb = el.getAttribute('data-fallback') || '/';
+    if (routeDepth > 1 && history.length > 1) history.back();
+    else location.hash = '#' + fb;
+    return;
+  }
   if (act === 'locked') { const n = document.getElementById('locked-note'); n.hidden = !n.hidden; return; }
   if (act === 'expand') {
     const row = el.closest('.mhk-occ');
@@ -2193,7 +2289,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '81101f9c6f';
+const BUILD = '55a637743f';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
@@ -2201,6 +2297,7 @@ function applyData(o) {
   if (!o || !Array.isArray(o.words) || !Array.isArray(o.numbers)) return false;
   DATA_FIELDS.forEach((f) => { if (Array.isArray(o[f]) && o[f].length) D[f] = o[f]; });
   if (o.updated) D.updated = o.updated;
+  prepareRepeated();
   return true;
 }
 let thanksAt = 0;
@@ -2233,6 +2330,7 @@ const DATA_BUILD_KEY = 'muhkam.databuild.v1';
 let staleData = false;
 const cachedData = read(DATA_KEY, null);
 if (cachedData) applyData(cachedData);
+prepareRepeated();
 render();
 if (typeof fetch === 'function') {
   /* the build is part of the URL, so a new deploy can never be answered from an old cache */
