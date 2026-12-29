@@ -1458,6 +1458,25 @@ function mushafBody() {
   const selJ = document.getElementById('mushaf-juz');
   if (selJ) selJ.value = String(jz);
 }
+let mushafTouch = null;
+function mushafSwipeStart(e) {
+  if (!e.touches || e.touches.length !== 1) { mushafTouch = null; return; }
+  const t = e.touches[0];
+  mushafTouch = { x: t.clientX, y: t.clientY, t: Date.now() };
+}
+function mushafSwipeEnd(e) {
+  const start = mushafTouch;
+  mushafTouch = null;
+  if (!start || !e.changedTouches || !e.changedTouches.length) return;
+  if (window.getSelection && String(window.getSelection()).length > 0) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - start.x, dy = t.clientY - start.y;
+  if (Math.abs(dx) < 60) return;
+  if (Math.abs(dx) < Math.abs(dy) * 1.8) return;
+  if (Date.now() - start.t > 1200) return;
+  if (dx > 0) mushafSetPage((mushaf.page || 1) + 1);
+  else mushafSetPage((mushaf.page || 1) - 1);
+}
 function mushafScreen() {
   const p = mushaf.page || mushafLastPage();
   mushaf.page = p;
@@ -1473,7 +1492,7 @@ function mushafScreen() {
     '<span class="mhk-mushaf-pos" id="mushaf-pos">صفحة ' + p + ' · جزء ' + jz + '</span>' +
     '<button type="button" class="mhk-mbtn" data-act="mushaf-next">التالية</button>' +
     '</div>' +
-    '<div class="mhk-card mhk-mushaf-card"><div id="mushaf-body"></div></div>' +
+    '<div class="mhk-card mhk-mushaf-card" id="mushaf-card"><div id="mushaf-body"></div></div>' +
     '<div class="mhk-mushaf-jump">' +
     '<label class="mhk-field"><span>سورة</span><select id="mushaf-surah" data-act="mushaf-surah">' + surahOpts + '</select></label>' +
     '<label class="mhk-field"><span>جزء</span><select id="mushaf-juz" data-act="mushaf-juz">' + juzOpts + '</select></label>' +
@@ -1634,6 +1653,14 @@ function render() {
     if (selS) selS.addEventListener('change', function () { mushafSetPage(pageOfAyah(+this.value, 1)); });
     if (selJ) selJ.addEventListener('change', function () { mushafSetPage(pageOfJuz(+this.value)); });
   }
+  if (p === '/mushaf' || /^\/mushaf\/\d+$/.test(p)) {
+    const card = document.getElementById('mushaf-card');
+    if (card && !card.__sw) {
+      card.__sw = true;
+      card.addEventListener('touchstart', mushafSwipeStart, { passive: true });
+      card.addEventListener('touchend', mushafSwipeEnd, { passive: true });
+    }
+  }
   if (p === '/adhkar') {
     const aq = document.getElementById('adh-q');
     if (aq) aq.addEventListener('input', adhRunSearch);
@@ -1767,7 +1794,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'f6bad061ca';
+const BUILD = '9fe8174fcf';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
