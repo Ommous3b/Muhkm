@@ -503,6 +503,8 @@ body { background: #f4efec; }
 .mhk-groupverse { font-family: var(--quran, serif); font-size: 1.02rem; line-height: 2.1; padding: 8px 0; border-bottom: 1px solid #ece0c4; }
 .mhk-groupverse:last-child { border-bottom: 0; }
 .mhk-groupwhere { display: block; font-family: var(--ui, sans-serif); font-size: 0.68rem; color: #8a6a25; margin-bottom: 2px; }
+.mhk-locindex { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0 8px; border-bottom: 1px solid #ece0c4; margin-bottom: 2px; }
+.mhk-locindex .mhk-loc { font-size: 0.62rem; color: #5d7064; background: #f6efdc; border-radius: 9px; padding: 2px 6px; }
 .mhk-missrow { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #ece0c4; text-decoration: none; color: inherit; }
 .mhk-missrow:last-child { border-bottom: 0; }
 .mhk-missname { flex: 1; font-size: 0.84rem; font-weight: 700; color: #14503c; }
@@ -758,6 +760,51 @@ const P = {
 const icon = (name, size = 20) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[name] + '</svg>';
 
 const verseHTML = (t) => t.split(/«|»/).map((p, i) => i % 2 ? '<mark class="mhk-hl">' + esc(p) + '</mark>' : esc(p)).join('');
+/* the full ayah, straight from the same juz files the mushaf screen reads */
+const VLOAD = {};
+let vTimer = 0;
+function arStrip(t) {
+  let out = '', map = [];
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if ((c >= 0x064B && c <= 0x065F) || c === 0x0670 || (c >= 0x06D6 && c <= 0x06ED) || c === 0x0640) continue;
+    out += t[i]; map.push(i);
+  }
+  return { out: out, map: map };
+}
+function markPhrase(ayah, phrase) {
+  if (!ayah) return '';
+  if (!phrase) return esc(ayah);
+  const A = arStrip(ayah), P = arStrip(phrase);
+  const i = P.out ? A.out.indexOf(P.out) : -1;
+  if (i < 0) return esc(ayah);
+  const st = A.map[i], en = A.map[i + P.out.length - 1] + 1;
+  return esc(ayah.slice(0, st)) + '<mark class="mhk-hl">' + esc(ayah.slice(st, en)) + '</mark>' + esc(ayah.slice(en));
+}
+function juzOfAyah(s, a) { return juzOfPage(pageOf(s, a)); }
+function verseText(s, a) {
+  const d = mushaf.data[juzOfAyah(s, a)];
+  if (!d || !d.pages) return '';
+  for (let i = 0; i < d.pages.length; i++) {
+    const ay = d.pages[i].ayat || [];
+    for (let k = 0; k < ay.length; k++) if (ay[k].s === s && ay[k].a === a) return ay[k].t;
+  }
+  return '';
+}
+function wantVerse(s, a) {
+  const j = juzOfAyah(s, a);
+  if (mushaf.data[j] || VLOAD[j]) return;
+  VLOAD[j] = true;
+  fetch('mushaf/juz-' + (j < 10 ? '0' + j : j) + '.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((o) => {
+      if (!o || !o.pages) return;
+      mushaf.data[j] = o;
+      if (!vTimer) vTimer = setTimeout(() => { vTimer = 0; render(); }, 160);
+    })
+    .catch(() => {});
+}
+function phraseOf(t) { return t.split(/«|»/).filter((x, i) => i % 2).join(' '); }
 /* the word as it is written in this occurrence: the «…» part of the verse text */
 function occForm(o) { const m = /«([^»]+)»/.exec((o && o.t) || ''); return m ? m[1] : ''; }
 
@@ -963,7 +1010,8 @@ function mawadiScreen() {
     '<p class="mhk-meta" style="text-align:center;margin-top:-6px">آيات وعبارات متشابهة، وكل مواضعها في القرآن.</p>' +
     D.repeated.slice(0, n).map((r) => '<div class="mhk-pair"><div class="mhk-pair-v">' + verseHTML(r.t) + '</div>' +
       '<div class="mhk-pair-head"><div class="mhk-pair-ref">' + (r.kind === 'letters' ? 'حروف مقطعة · ' : r.kind === 'phrase' ? 'عبارة · ' : '') + occLabel(r.locs.length) + '</div>' + hifzBtn('p:' + r.locs[0].s + ':' + r.locs[0].a) + '</div><div class="mhk-locs">' +
-      r.locs.map((l) => '<span class="mhk-loc">' + sname(l.s) + ' ' + l.a + '</span>').join('') + '</div></div>').join('') +
+      r.locs.map((l) => '<a class="mhk-loc" href="#/g/' + l.s + '/' + l.a + '">' + sname(l.s) + ' ' + l.a + '</a>').join('') + '</div>' +
+      '<a class="mhk-link" href="#/g/' + r.locs[0].s + '/' + r.locs[0].a + '">اقرأ الآيات كاملة</a></div>').join('') +
     (n < D.repeated.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '') +
     '</div>' + nav('') + foot + '</div>';
 }
@@ -1463,8 +1511,21 @@ function groupScreen(s, a) {
   const ws = D.words.filter((w) => w.occ.some((o) => o.s === s && o.a === a));
   let body = '';
   reps.forEach((r) => {
+    const ph = phraseOf(r.t);
+    let missing = 0;
+    const rows = r.locs.map((l) => {
+      const t = verseText(l.s, l.a);
+      if (!t) { missing++; wantVerse(l.s, l.a); }
+      return '<div class="mhk-groupverse"><span class="mhk-groupwhere">' + esc(sname(l.s)) + ' ' + l.a + '</span>' +
+        (t ? markPhrase(t, ph) : verseHTML(r.t)) + '</div>';
+    }).join('');
+    const index = r.locs.length > 8
+      ? '<div class="mhk-locindex">' + r.locs.map((l) => '<span class="mhk-loc">' + esc(sname(l.s)) + ' ' + l.a + '</span>').join('') + '</div>'
+      : '';
     body += '<div class="mhk-card"><div class="mhk-card-title">آيات متطابقة (' + r.locs.length + ' موضع)</div>' +
-      r.locs.map((l) => '<div class="mhk-groupverse"><span class="mhk-groupwhere">' + esc(sname(l.s)) + ' ' + l.a + '</span>' + verseHTML(r.t) + '</div>').join('') + '</div>';
+      '<p class="mhk-meta" style="margin-top:-4px">العبارة المشتركة: ' + verseHTML(r.t) + '</p>' + index +
+      (missing ? '<p class="mhk-meta">جارٍ تحميل نص الآيات…</p>' : '') +
+      rows + '</div>';
   });
   prs.forEach((p) => {
     body += '<div class="mhk-card"><div class="mhk-card-title">آية بفارق كلمة</div>' +
@@ -2132,7 +2193,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'e3ef9bd00f';
+const BUILD = '2330656ae5';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
