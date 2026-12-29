@@ -57,7 +57,7 @@ body { background: #f4efec; }
 .mhk-app a { color: inherit; text-decoration: none; }
 .mhk-app :where(button) { font: inherit; }
 
-.mhk-screen { display: flex; flex-direction: column; min-height: 540px; }
+.mhk-screen { display: flex; flex-direction: column; min-height: 540px; min-height: 100vh; min-height: 100dvh; }
 
 /* app bar */
 .mhk-bar {
@@ -2654,7 +2654,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '179111bbd9';
+const BUILD = 'f25badf810';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
