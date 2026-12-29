@@ -86,7 +86,13 @@ body { background: #f4efec; }
 .mhk-hero-logo { display: block; width: 100%; height: auto; margin: 0; }
 .mhk-hero-home { padding-bottom: 0; }
 .mhk-hero-home .mhk-bar { padding: 6px 12px 0; }
-.mhk-hero-home .mhk-hero-logo { height: 68px; width: auto; max-width: 100%; margin: 0 auto 0; }
+.mhk-hero-home .mhk-hero-logo { height: 76px; width: auto; max-width: 100%; margin: 0 auto 0; }
+.mhk-hero-banner { display: block; width: 100%; height: auto; }
+.mhk-screen-home { min-height: 100vh; min-height: 100dvh; }
+.mhk-sheet-home { display: flex; flex-direction: column; }
+.mhk-sheet-home .mhk-grid { flex: 1 1 auto; grid-auto-rows: 1fr; }
+.mhk-sheet-home .mhk-owner { margin-top: 4px; }
+.mhk-sheet-home { padding-bottom: 16px; }
 .mhk-hero-small .mhk-hero-art { max-height: 96px; object-fit: cover; object-position: 50% 42%; }
 
 .mhk-welcome {
@@ -184,6 +190,10 @@ body { background: #f4efec; }
 }
 .mhk-gtile-name { font-size: 0.72rem; font-weight: 800; color: var(--green-800); line-height: 1.25; }
 .mhk-grid > :last-child:nth-child(3n+1) { grid-column: span 2; }
+.mhk-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+.mhk-grid2 .mhk-gtile { min-height: 78px; padding: 6px 5px; gap: 4px; }
+.mhk-gtile-count { font-size: .68rem; font-weight: 700; color: #6b6a52; line-height: 1.3; }
+.mhk-gtile.is-done .mhk-gtile-count { color: #2c4636; }
 .mhk-row-count {
     flex: none; font-size: 0.7rem; font-weight: 700; color: var(--gold-dk);
     background: rgba(217, 180, 90, 0.18); border: 1px solid #e3d3a8;
@@ -622,7 +632,7 @@ body { background: #f4efec; }
 .mhk-stale { background: #f3e6c8; color: #6b5a2a; font-size: .76rem; text-align: center; padding: 7px 12px; line-height: 1.5; }
 .mhk-due { margin-top: 0; }
 .mhk-due .mhk-card-title { margin-bottom: 0; font-size: .86rem; }
-.mhk-due-row { padding: 5px 0 !important; }
+.mhk-due-row { padding: 7px 0 !important; }
 .mhk-due-done { padding: 3px 12px !important; }
 .mhk-due-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(29,50,38,.08); }
 .mhk-due-row:first-of-type { border-top: 0; }
@@ -631,9 +641,9 @@ body { background: #f4efec; }
 .mhk-due-done.is-thanks.is-fading, .mhk-adh-count.is-thanks.is-fading { opacity: 0; }
 .mhk-due-done { border: 1px solid rgba(29,50,38,.2); background: #fffdf7; color: #2c4636; border-radius: 999px; padding: 5px 14px; font-family: inherit; font-size: .8rem; }
 .mhk-adh-search { margin: 4px 0 8px; }
-.mhk-search { margin: 2px 0 10px; }
-.mhk-search input { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .9rem; color: #1d3226; }
-.mhk-search input::placeholder { color: #9a9a86; }
+.mhk-qbox { margin: 2px 0 10px; }
+.mhk-qbox input { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .9rem; color: #1d3226; }
+.mhk-qbox input::placeholder { color: #9a9a86; }
 .mhk-adh-search input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .95rem; color: #1d3226; }
 .mhk-adh-search input::placeholder { color: #9a9a86; }
 .mhk-rows-title { margin: 16px 2px 8px; font-size: .86rem; font-weight: 700; color: #2c4636; letter-spacing: .2px; }
@@ -823,7 +833,14 @@ const P = {
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   share: '<circle cx="7" cy="7" r="2.4"/><circle cx="17" cy="17" r="2.4"/><path d="M7 9.4 17 14.6"/><path d="M7 4.6v4.8"/>',
   text: '<path d="M5 7h14"/><path d="M8 12h11"/><path d="M11 17h8"/>',
-  beads: '<circle cx="12" cy="5.4" r="2.1"/><circle cx="18.2" cy="9.4" r="2.1"/><circle cx="18.2" cy="15.6" r="2.1"/><circle cx="12" cy="19.4" r="2.1"/><circle cx="5.8" cy="15.6" r="2.1"/><circle cx="5.8" cy="9.4" r="2.1"/>'
+  beads: '<circle cx="12" cy="5.4" r="2.1"/><circle cx="18.2" cy="9.4" r="2.1"/><circle cx="18.2" cy="15.6" r="2.1"/><circle cx="12" cy="19.4" r="2.1"/><circle cx="5.8" cy="15.6" r="2.1"/><circle cx="5.8" cy="9.4" r="2.1"/>',
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"/>',
+  cup: '<path d="M5.6 6.4h10.8v6.2a5.4 5.4 0 0 1-10.8 0z"/><path d="M16.4 8h1.8a2.6 2.6 0 0 1 0 5.2h-1.8"/><path d="M4.6 20.4h13.2"/>',
+  road: '<path d="M8 3.6 5 20.4M16 3.6l3 16.8"/><path d="M12 4.4v3M12 10.8v3M12 17.2v2.4"/>',
+  heart: '<path d="M12 20.2s-7.4-4.5-7.4-9.5A4.2 4.2 0 0 1 12 8.1a4.2 4.2 0 0 1 7.4 2.6c0 5-7.4 9.5-7.4 9.5z"/>',
+  cube: '<path d="M12 3.4 20 7.7v8.6L12 20.6 4 16.3V7.7z"/><path d="M4 7.7 12 12l8-4.3M12 12v8.6"/>',
+  care: '<path d="M12 20.2s-7.4-4.5-7.4-9.5A4.2 4.2 0 0 1 12 8.1a4.2 4.2 0 0 1 7.4 2.6c0 5-7.4 9.5-7.4 9.5z"/><path d="M12 10.2v4M10 12.2h4"/>',
+  rain: '<path d="M7.2 15.2a4.2 4.2 0 0 1 .7-8.3 5.2 5.2 0 0 1 9.7 1.6 3.6 3.6 0 0 1 .5 6.7"/><path d="M8.2 18l-.9 2M12.2 18l-.9 2M16.2 18l-.9 2"/>'
 };
 const icon = (name, size = 20) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[name] + '</svg>';
 
@@ -1065,16 +1082,16 @@ function home() {
     ['#/plan', 'calendar', 'خطة الحفظ'],
     ['#/mistakes', 'flag', 'أكثر ما أخطأت فيه']
   ];
-  return '<div class="mhk-screen"><div class="mhk-hero mhk-hero-home">' + bar(null) +
-    '<img class="mhk-hero-logo" src="' + LOGO + '" alt="محكم — متشابهات القرآن الكريم">' +
+  return '<div class="mhk-screen mhk-screen-home"><div class="mhk-hero mhk-hero-home">' + bar(null) +
+    '<img class="mhk-hero-banner" src="' + BANNER + '" alt="محكم — متشابهات القرآن الكريم">' +
     '</div>' +
-    '<div class="mhk-sheet">' +
+    '<div class="mhk-sheet mhk-sheet-home">' +
     '<p class="mhk-dedication">بِفَضْلِ اللَّهِ، ثُمَّ دَعْمِ زَوْجِي وَوَالِدِي، خَرَجَ هَذَا الْعَمَلُ لِلنُّورِ.<span class="mhk-ded-name">جَزَاهُمُ اللَّهُ خَيْرًا ❤</span></p>' +
     dueCard() +
     '<div class="mhk-grid">' +
     grid.map(([to, ic, name]) => '<a class="mhk-gtile" href="' + to + '"><span class="mhk-gtile-ico">' + icon(ic, 24) + '</span><span class="mhk-gtile-name">' + name + '</span></a>').join('') +
-    '</div><p class="mhk-meta" style="text-align:center"><a class="mhk-link" href="#/name">تغيير الاسم</a></p>' +
-    '<p class="mhk-owner">من إعداد أم مصعب</p>' + nav('#/') + foot + '</div>';
+    '</div>' +
+    '<p class="mhk-owner">من إعداد أم مصعب</p>' + nav('#/') + '</div>';
 }
 
 function heroSmall(back) {
@@ -1158,7 +1175,7 @@ function ayatList(q) {
 function ayatScreen() {
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات الآيات</div>' +
-    '<div class="mhk-search"><input id="ay-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
+    '<div class="mhk-qbox"><input id="ay-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
     '<div id="ay-list">' + ayatList('') + '</div>' +
     '</div>' + nav('') + foot + '</div>';
 }
@@ -1184,7 +1201,7 @@ function mawadiScreen() {
   const rows = D.repeated.slice(0, n).map(mawRow).join('');
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات المواضع</div>' +
-    '<div class="mhk-search"><input id="mw-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
+    '<div class="mhk-qbox"><input id="mw-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
     '<div id="mw-list">' + (rows || emptySearch) +
     (n < D.repeated.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '') +
     '</div></div>' + nav('') + foot + '</div>';
@@ -1498,6 +1515,9 @@ function settingsScreen() {
   const sizes = [['sm', 'صغير'], ['md', 'متوسط'], ['lg', 'كبير']];
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">الإعدادات</div>' +
+    '<div class="mhk-card"><div class="mhk-card-title">الاسم</div>' +
+    '<p class="mhk-meta">' + esc(profile ? ((profile.first || '') + ' ' + (profile.family || '')).trim() : '') + '</p>' +
+    '<a class="mhk-btn mhk-btn-outline" style="width:100%" href="#/name">تغيير الاسم</a></div>' +
     notifCard() +
     '<div class="mhk-card"><div class="mhk-card-title">حجم التطبيق</div><div class="mhk-sizes">' +
     FS_STEPS.map(([k, label]) => '<button type="button" class="mhk-size' + (fscale === k ? ' is-on' : '') + '" data-act="fs" data-v="' + k + '">' + label + '</button>').join('') + '</div>' +
@@ -2093,6 +2113,54 @@ function tasbihScreen() {
     '<div class="mhk-tas-foot"><button type="button" class="mhk-tas-reset" data-act="tas-reset">تصفير</button></div>' +
     '</div>' + nav(null) + foot + '</div>';
 }
+/* ---------- أبواب الأذكار: ١١ باباً + جميع الأذكار ---------- */
+const ADH_CATS = [
+  { id: 'day',      name: 'اليوم والليلة',      ic: 'sun',   idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 28, 29, 30, 31] },
+  { id: 'salah',    name: 'الوضوء والصلاة',     ic: 'book',  idx: [9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 32, 41] },
+  { id: 'home',     name: 'البيت والأهل',        ic: 'home',  idx: [11, 12, 46, 47, 78, 79, 80] },
+  { id: 'food',     name: 'الطعام والشراب',      ic: 'cup',   idx: [67, 68, 69, 70, 71, 72, 73, 74, 75] },
+  { id: 'travel',   name: 'السفر والتنقل',       ic: 'road',  idx: [94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104] },
+  { id: 'hardship', name: 'الهم والفرج',         ic: 'heart', idx: [33, 34, 35, 36, 37, 38, 39, 40, 42, 43, 44, 45, 81, 82, 91, 93, 105, 121, 122, 124, 125, 127] },
+  { id: 'dhikr',    name: 'التسابيح والاستغفار', ic: 'beads', idx: [106, 128, 129, 130] },
+  { id: 'hajj',     name: 'الحج والعمرة',        ic: 'cube',  idx: [114, 115, 116, 117, 118, 119, 120, 126] },
+  { id: 'adab',     name: 'التعامل والآداب',     ic: 'share', idx: [76, 77, 83, 84, 85, 86, 87, 88, 89, 90, 92, 107, 108, 111, 112, 113, 131] },
+  { id: 'sick',     name: 'المريض والجنائز',     ic: 'care',  idx: [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 123] },
+  { id: 'nature',   name: 'الريح والمطر',        ic: 'rain',  idx: [60, 61, 62, 63, 64, 65, 66, 109, 110] }
+];
+function adhChapterProg(i) {
+  const c = adhkar.data && adhkar.data.chapters[i];
+  if (!c) return { done: 0, total: 0 };
+  let done = 0;
+  c.a.forEach((a, k) => {
+    const n = Math.max(1, parseInt(a.c, 10) || 1);
+    if ((adhCounts[i + ':' + k] || 0) >= n) done++;
+  });
+  return { done: done, total: c.a.length };
+}
+function adhProgLabel(p) {
+  return (p.total > 0 && p.done >= p.total) ? 'تم ✓' : p.done + ' من ' + p.total;
+}
+function adhCatProg(cat) {
+  const p = { done: 0, total: 0 };
+  cat.idx.forEach((i) => { const q = adhChapterProg(i); p.done += q.done; p.total += q.total; });
+  return p;
+}
+function adhCatTile(cat) {
+  const p = adhCatProg(cat);
+  return '<a class="mhk-gtile' + (p.total > 0 && p.done >= p.total ? ' is-done' : '') + '" href="#/adhkar/c/' + cat.id + '">' +
+    '<span class="mhk-gtile-ico">' + icon(cat.ic, 22) + '</span>' +
+    '<span class="mhk-gtile-name">' + cat.name + '</span>' +
+    '<span class="mhk-gtile-count">' + adhProgLabel(p) + '</span></a>';
+}
+function adhChapterTile(i) {
+  const c = adhkar.data.chapters[i];
+  if (!c) return '';
+  const p = adhChapterProg(i);
+  return '<a class="mhk-gtile' + (p.total > 0 && p.done >= p.total ? ' is-done' : '') + '" href="#/adhkar/' + i + '">' +
+    '<span class="mhk-gtile-ico">' + icon('bulb', 20) + '</span>' +
+    '<span class="mhk-gtile-name">' + c.n + '</span>' +
+    '<span class="mhk-gtile-count">' + adhProgLabel(p) + '</span></a>';
+}
 function adhkarScreen() {
   loadAdhkar();
   let body;
@@ -2100,23 +2168,35 @@ function adhkarScreen() {
     body = '<p class="mhk-meta" style="text-align:center;padding:18px 0">' +
       (adhkar.failed ? 'تعذّر تحميل الأذكار. تأكد من الاتصال وحاول تاني.' : 'بتحمّل الأذكار…') + '</p>';
   } else {
-    const rowOf = (c, i) =>
-      '<a class="mhk-row" href="#/adhkar/' + i + '"><span class="mhk-row-ico">' + icon('bulb', 18) + '</span>' +
-      '<span class="mhk-row-text"><span class="mhk-row-name">' + c.n + '</span>' +
-      '<span class="mhk-row-sub">' + c.a.length + ' ذكر</span></span>' +
-      '<span class="mhk-row-go">' + icon('chevron', 13) + '</span></a>';
-    const chs = adhkar.data.chapters;
-    const firstIdx = [], restIdx = [];
-    chs.forEach((c, i) => (c.g === 1 ? firstIdx : restIdx).push(i));
-    body = '<div class="mhk-rows">' + firstIdx.map((i) => rowOf(chs[i], i)).join('') + '</div>' +
-      (restIdx.length ? '<div class="mhk-rows-title">بقية الأبواب</div><div class="mhk-rows">' +
-        restIdx.map((i) => rowOf(chs[i], i)).join('') + '</div>' : '');
+    const all = { done: 0, total: 0 };
+    ADH_CATS.forEach((c) => { const p = adhCatProg(c); all.done += p.done; all.total += p.total; });
+    body = '<div class="mhk-grid2">' +
+      '<a class="mhk-gtile' + (all.total > 0 && all.done >= all.total ? ' is-done' : '') + '" href="#/adhkar/c/all">' +
+        '<span class="mhk-gtile-ico">' + icon('layers', 22) + '</span>' +
+        '<span class="mhk-gtile-name">جميع الأذكار</span>' +
+        '<span class="mhk-gtile-count">' + adhProgLabel(all) + '</span></a>' +
+      ADH_CATS.map(adhCatTile).join('') + '</div>';
   }
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار حصن المسلم</div>' +
-    '<div class="mhk-adh-search"><input id="adh-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على ذكر أو باب…"></div>' +
+    '<div class="mhk-qbox"><input id="adh-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على ذكر أو باب…"></div>' +
     '<div id="adh-results" hidden></div>' +
-    '<div id="adh-groups">' + body + '</div></div>' + nav('#/') + foot + '</div>';
+    '<div id="adh-groups">' + body + '</div></div>' + nav('#/adhkar') + foot + '</div>';
+}
+function adhkarCatScreen(id) {
+  loadAdhkar();
+  if (!adhkar.data) {
+    return '<div class="mhk-screen">' + heroSmall('/adhkar') +
+      '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار</div>' +
+      '<p class="mhk-meta" style="text-align:center;padding:18px 0">بتحمّل الأذكار…</p></div>' + nav('#/adhkar') + foot + '</div>';
+  }
+  let cat = ADH_CATS.filter((c) => c.id === id)[0];
+  if (id === 'all') cat = { id: 'all', name: 'جميع الأذكار', ic: 'layers', idx: adhkar.data.chapters.map((c, i) => i) };
+  if (!cat) return notFound();
+  return '<div class="mhk-screen">' + heroSmall('/adhkar') +
+    '<div class="mhk-sheet"><div class="mhk-sheet-title">' + cat.name + '</div>' +
+    '<div class="mhk-grid2">' + cat.idx.map(adhChapterTile).join('') + '</div></div>' +
+    nav('#/adhkar') + foot + '</div>';
 }
 const adhCounts = read('muhkam.adhcount.v1', {}) || {};
 /* الأذكار يومية: العدّاد يبدأ من جديد كل يوم، واليوم مربوط بتاريخه */
@@ -2157,12 +2237,12 @@ function adhkarChapter(i) {
   const closing = chapterDone
     ? '<p class="mhk-encourage mhk-encourage-end">' + esc(THANKS[i % THANKS.length]) + '</p>'
     : '';
-  return '<div class="mhk-screen">' + heroSmall('/') +
+  return '<div class="mhk-screen">' + heroSmall('/adhkar') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">' + c.n + '</div>' +
     '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + c.a.length + ' ذكر</p>' +
     cards + closing + '<p style="text-align:center;margin:14px 0 0"><a class="mhk-btn" href="#/adhkar">رجوع للأبواب</a></p>' +
     '<p style="text-align:center;margin:10px 0 0"><button type="button" class="mhk-adh-reset" data-act="adh-reset" data-i="' + i + '">ابدأ الباب من جديد</button></p>' +
-    '</div>' + nav('#/') + foot + '</div>';
+    '</div>' + nav('#/adhkar') + foot + '</div>';
 }
 function adhNorm(t) {
   return String(t)
@@ -2289,6 +2369,7 @@ function renderInner() {
   else if (p === '/name') app.innerHTML = nameScreen(true);
   else if (p === '/tasbih') app.innerHTML = tasbihScreen();
   else if (p === '/adhkar') app.innerHTML = adhkarScreen();
+  else if (/^\/adhkar\/c\/[a-z]+$/.test(p)) app.innerHTML = adhkarCatScreen(p.split('/')[3]);
   else if (/^\/adhkar\/\d+$/.test(p)) app.innerHTML = adhkarChapter(+p.split('/')[2]);
   else if (p === '/mushaf' || /^\/mushaf\/\d+$/.test(p)) {
     const qp = {};
@@ -2573,7 +2654,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'f9024f5d75';
+const BUILD = '179111bbd9';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
