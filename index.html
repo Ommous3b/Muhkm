@@ -717,6 +717,8 @@ const P = {
 const icon = (name, size = 20) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[name] + '</svg>';
 
 const verseHTML = (t) => t.split(/«|»/).map((p, i) => i % 2 ? '<mark class="mhk-hl">' + esc(p) + '</mark>' : esc(p)).join('');
+/* the word as it is written in this occurrence: the «…» part of the verse text */
+function occForm(o) { const m = /«([^»]+)»/.exec((o && o.t) || ''); return m ? m[1] : ''; }
 
 /* ---------- chrome ---------- */
 function bar(back) {
@@ -1085,8 +1087,11 @@ function buildQuiz(juz, forcedPool) {
     if (q.type === 'verse') {
       return { type: 'verse', text: q.text, answer: q.answer, options: shuffle(q.base), surah: q.surah, ayah: q.ayah };
     }
-    const others = shuffle(D.words.filter((x) => x.id !== q.w.id)).slice(0, 3).map((x) => x.wf || x.word);
-    return { type: 'word', w: q.w, occ: q.occ, options: shuffle([q.w.wf || q.w.word].concat(others)), surah: q.occ.s };
+    /* the answer is the word exactly as it stands in this verse, not a fixed dictionary form */
+    const rightForm = occForm(q.occ) || q.w.wf || q.w.word;
+    const others = shuffle(D.words.filter((x) => x.id !== q.w.id)).slice(0, 3)
+      .map((x) => x.wf || x.word).filter((v) => v !== rightForm);
+    return { type: 'word', w: q.w, occ: q.occ, right: rightForm, options: shuffle([rightForm].concat(others)), surah: q.occ.s };
   });
   return { qs: qs, i: 0, choice: null, score: 0, missed: [], juz: juz || 0, line: null };
 }
@@ -1094,7 +1099,8 @@ function buildQuiz(juz, forcedPool) {
 function quizFromPool(pool) { return buildQuiz(0, pool); }
 
 function rightOf(q) {
-  return q.type === 'places' ? String(q.answer) : (q.type === 'verse' ? q.answer : q.w.word);
+  /* the option she sees is the vocalised word as written in the verse, so the key is the same string */
+  return q.type === 'places' ? String(q.answer) : (q.type === 'verse' ? q.answer : (q.right || occForm(q.occ) || q.w.wf || q.w.word));
 }
 
 function missedLabel(q) {
@@ -1999,7 +2005,7 @@ document.addEventListener('click', (e) => {
       const cur = quiz.qs[quiz.i];
       const right = rightOf(cur);
       if (quiz.choice === right) quiz.score++;
-      else { quiz.missed.push({ label: missedLabel(cur), hint: cur.type === 'word' ? cur.w.word : '' }); noteMiss(cur); }
+      else { quiz.missed.push({ label: missedLabel(cur), hint: cur.type === 'word' ? (cur.w.wf || cur.w.word) : '' }); noteMiss(cur); }
       render();
     }
   } else if (act === 'quiz-next') {
@@ -2010,7 +2016,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '89ec7b86bb';
+const BUILD = 'b8cc7f3d16';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
