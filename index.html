@@ -605,6 +605,7 @@ body { background: #f4efec; }
 .mhk-adh-card { margin: 0 0 10px; }
 .mhk-adh-count { border: 1px solid rgba(29,50,38,.22); background: #fffdf7; color: #2c4636; border-radius: 999px; padding: 5px 15px; font-family: inherit; font-size: .8rem; min-width: 64px; }
 .mhk-adh-count.is-done { background: #2c4636; border-color: #2c4636; color: #fffdf7; }
+.mhk-adh-reset { background: none; border: 0; color: #6b6a52; font-family: inherit; font-size: .8rem; text-decoration: underline; }
 .mhk-adh-text { font-family: var(--quran); font-size: 1.05rem; line-height: 2.1; color: #1d3226; }
 .mhk-adh-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(29,50,38,.1); font-size: .78rem; color: #6b6a52; }
 .mhk-adh-ref { flex: 1 1 100%; }
@@ -1609,7 +1610,7 @@ function adhkarScreen() {
     '<div id="adh-results" hidden></div>' +
     '<div id="adh-groups">' + body + '</div></div>' + nav('#/') + foot + '</div>';
 }
-const adhCounts = {};
+const adhCounts = read('muhkam.adhcount.v1', {}) || {};
 function adhkarChapter(i) {
   loadAdhkar();
   if (!adhkar.data) {
@@ -1632,6 +1633,7 @@ function adhkarChapter(i) {
     '<div class="mhk-sheet"><div class="mhk-sheet-title">' + c.n + '</div>' +
     '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + c.a.length + ' ذكر · النص والتخريج كما في الكتاب</p>' +
     cards + '<p style="text-align:center;margin:14px 0 0"><a class="mhk-btn" href="#/adhkar">رجوع للأبواب</a></p>' +
+    '<p style="text-align:center;margin:10px 0 0"><button type="button" class="mhk-adh-reset" data-act="adh-reset" data-i="' + i + '">ابدأ الباب من جديد</button></p>' +
     '</div>' + nav('#/') + foot + '</div>';
 }
 function adhNorm(t) {
@@ -1739,6 +1741,13 @@ function render() {
       card.addEventListener('touchend', mushafSwipeEnd, { passive: true });
     }
   }
+  if (/^\/adhkar\/\d+$/.test(p)) {
+    const first = document.querySelector('.mhk-adh-count:not(.is-done)');
+    if (first && first.textContent !== 'عدّ') {
+      const card = first.closest('.mhk-adh-card');
+      if (card) setTimeout(function () { card.scrollIntoView({ block: 'start' }); }, 120);
+    }
+  }
   if (p === '/adhkar') {
     const aq = document.getElementById('adh-q');
     if (aq) aq.addEventListener('input', adhRunSearch);
@@ -1817,12 +1826,19 @@ document.addEventListener('click', (e) => {
     qsize = el.getAttribute('data-v');
     write('muhkam.qsize.v1', qsize);
     render();
+  } else if (act === 'adh-reset') {
+    const ci = el.getAttribute('data-i');
+    Object.keys(adhCounts).forEach(function (k) { if (k.indexOf(ci + ':') === 0) delete adhCounts[k]; });
+    write('muhkam.adhcount.v1', adhCounts);
+    render();
+    window.scrollTo(0, 0);
   } else if (act === 'adh-count') {
     const ci = el.getAttribute('data-i'), kk = el.getAttribute('data-k');
     const n = Math.max(1, parseInt(el.getAttribute('data-n'), 10) || 1);
     const key = ci + ':' + kk;
     const v = Math.min(n, (adhCounts[key] || 0) + 1);
     adhCounts[key] = v;
+    write('muhkam.adhcount.v1', adhCounts);
     el.textContent = v >= n ? 'تم ✓' : v + ' / ' + n;
     if (v >= n) {
       el.classList.add('is-done');
@@ -1897,7 +1913,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '8b52677ef9';
+const BUILD = 'ca4db7a9b7';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
