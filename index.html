@@ -168,7 +168,7 @@ body { background: #f4efec; }
 .mhk-row-go { color: var(--gold-dk); flex: none; }
 
 /* home grid — two columns, icon + name only */
-.mhk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.mhk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .mhk-gtile {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 6px; padding: 8px 6px; min-height: 76px;
@@ -1056,7 +1056,6 @@ function home() {
     ['#/mawadi', 'pin', 'متشابهات المواضع'],
     ['#/words', 'layers', 'متشابهات الكلمات'],
     ['#/mushaf', 'book', 'المصحف'],
-    ['#/adhkar', 'bulb', 'أذكار حصن المسلم'],
     ['#/tasbih', 'beads', 'عدّاد التسبيح'],
     ['#/numbers', 'hash', 'الأرقام في القرآن'],
     ['#/fractions', 'share', 'الأنصبة في القرآن'],
@@ -2518,7 +2517,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '340c6fc096';
+const BUILD = '44332c5921';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
