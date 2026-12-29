@@ -861,9 +861,9 @@ function mawadiScreen() {
   const n = shown['mawadi'] || 12;
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات المواضع</div>' +
-    '<p class="mhk-meta" style="text-align:center;margin-top:-6px">آيات تكررت بنصّها في أكثر من موضع في القرآن، وكل مواضعها.</p>' +
+    '<p class="mhk-meta" style="text-align:center;margin-top:-6px">آيات وعبارات متشابهة، وكل مواضعها في القرآن.</p>' +
     D.repeated.slice(0, n).map((r) => '<div class="mhk-pair"><div class="mhk-pair-v">' + verseHTML(r.t) + '</div>' +
-      '<div class="mhk-pair-ref">' + occLabel(r.locs.length) + '</div><div class="mhk-locs">' +
+      '<div class="mhk-pair-ref">' + (r.kind === 'letters' ? 'حروف مقطعة · ' : r.kind === 'phrase' ? 'عبارة · ' : '') + occLabel(r.locs.length) + '</div><div class="mhk-locs">' +
       r.locs.map((l) => '<span class="mhk-loc">' + sname(l.s) + ' ' + l.a + '</span>').join('') + '</div></div>').join('') +
     (n < D.repeated.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '') +
     '</div>' + nav('') + foot + '</div>';
@@ -1865,7 +1865,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '6e15d28c43';
+const BUILD = '21603c7f40';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
