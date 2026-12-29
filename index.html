@@ -1334,12 +1334,6 @@ function planScreen() {
     '<div class="mhk-card"><div class="mhk-card-title">دورة المراجعة</div>' + planRows(t.cyclePages, plan) + '</div>' +
     (dueShown.length ? '<div class="mhk-card"><div class="mhk-card-title">مراجعة مستحقة' + (t.due.length > dueShown.length ? ' (' + t.due.length + ')' : '') + '</div>' + planRows(dueShown, plan) + '</div>' : '') +
     '<div class="mhk-tip"><span class="mhk-tip-ico">' + icon('bulb', 22) + '</span><span><span class="mhk-tip-title">قاعدة الخطة</span><span class="mhk-tip-text">الفواصل (يوم، ٣، ٧، ٢١، ٦٠) طريقة دراسة، مش جدول شرعي؛ غيّرها زي ما يريحك. والصفحات بتتقري من مصحفك، والخطة بتقولك تقرا إيه النهاردة.</span></span></div>' +
-    '<div class="mhk-card"><div class="mhk-card-title">نسخة من الخطة</div>' +
-    '<p class="mhk-meta">الخطة محفوظة على الجهاز بس. لو غيّرت الموبايل انسخ النص ده واحفظه، وارجع الصقه هنا في الجهاز الجديد.</p>' +
-    '<textarea class="mhk-io" id="planio" spellcheck="false">' + esc(JSON.stringify(plan)) + '</textarea>' +
-    '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="mhk-mini" data-act="plan-copy" style="flex:1">انسخ</button>' +
-    '<button type="button" class="mhk-mini" data-act="plan-import" style="flex:1">استورد النص</button></div>' +
-    '<p class="mhk-meta" id="planmsg" hidden></p></div>' +
     '<button type="button" class="mhk-mini" data-act="plan-edit" style="margin-top:6px">تعديل الخطة</button>' +
     '</div>' + nav('#/plan') + foot + '</div>';
 }
@@ -1916,7 +1910,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '2e628f828c';
+const BUILD = '7311a7b55c';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
