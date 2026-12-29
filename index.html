@@ -613,6 +613,7 @@ body { background: #f4efec; }
 .mhk-adh-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(29,50,38,.1); font-size: .78rem; color: #6b6a52; }
 .mhk-adh-ref { flex: 1 1 100%; }
 .mhk-mv.is-mut { background: rgba(233, 199, 110, 0.28); }
+.mhk-mv.is-spot { background: #fdf4d8; box-shadow: 0 0 0 2px #b8860b, 0 2px 6px rgba(0,0,0,.06); border-radius: 6px; }
 .mhk-mnum {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 1.55em; height: 1.55em; margin: 0 3px; padding: 0 3px;
@@ -793,7 +794,7 @@ function occRow(o, keyPrefix) {
     '<button type="button" class="mhk-occ-tap" data-act="expand" data-key="' + key + '" aria-expanded="false">' +
     '<span class="mhk-vtext">' + verseHTML(o.t) + '</span>' +
     '</button>' +
-    '<a class="mhk-link" href="https://quran.com/' + o.s + '/' + o.a + '" target="_blank" rel="noreferrer">افتح الآية في المصحف</a>' +
+    '<a class="mhk-link" href="#/mushaf/' + pageOf(o.s, o.a) + '?s=' + o.s + '&a=' + o.a + '">افتح الآية في المصحف</a>' +
     '<a class="mhk-link" href="#/g/' + o.s + '/' + o.a + '">مجموعة المتشابه</a>' +
     '</li>';
 }
@@ -1009,7 +1010,7 @@ function savedScreen() {
       '<span class="mhk-kind" style="margin-inline-start:auto">موضع محفوظ</span></div>' +
       '<span class="mhk-vtext is-open">' + verseHTML(ay) + '</span>' +
       '<div class="mhk-occ-actions">' +
-      '<a class="mhk-link" href="https://quran.com/' + x.s + '/' + x.a + '" target="_blank" rel="noreferrer">افتح الآية في المصحف</a>' +
+      '<a class="mhk-link" href="#/mushaf/' + pageOf(x.s, x.a) + '?s=' + x.s + '&a=' + x.a + '">افتح الآية في المصحف</a>' +
       '<a class="mhk-link" href="#/g/' + x.s + '/' + x.a + '">مجموعة المتشابه</a>' +
       '<button type="button" class="mhk-save-occ is-on" data-act="save-occ" data-s="' + x.s + '" data-a="' + x.a + '" data-key="' + (x.k || '') + '">إزالة</button>' +
       '</div></li>';
@@ -1631,12 +1632,19 @@ function mushafBody() {
       if (o.b) html += '<div class="mhk-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
     }
     const isMut = mut.has(o.s + ':' + o.a);
-    html += '<span class="mhk-mv' + (isMut ? ' is-mut' : '') + '">' + verseHTML(o.t) +
+    html += '<span class="mhk-mv' + (isMut ? ' is-mut' : '') + '" id="mv-' + o.s + '-' + o.a + '">' + verseHTML(o.t) +
       '<span class="mhk-mnum">' + o.a + '</span></span> ';
   });
   box.innerHTML = '<div class="mhk-mushaf-text">' + html + '</div>';
   const pos = document.getElementById('mushaf-pos');
   if (pos) pos.textContent = 'صفحة ' + p + ' · جزء ' + jz;
+  if (mushafSpot) {
+    const spot = document.getElementById('mv-' + mushafSpot.s + '-' + mushafSpot.a);
+    if (spot) {
+      spot.classList.add('is-spot');
+      setTimeout(function () { spot.scrollIntoView({ block: 'center' }); }, 80);
+    }
+  }
   const selS = document.getElementById('mushaf-surah');
   if (selS) selS.value = String(page.ayat[0].s);
   const selJ = document.getElementById('mushaf-juz');
@@ -1825,8 +1833,12 @@ const app = document.getElementById('app');
 function routePath() { return (location.hash || '#/').replace(/^#/, '') || '/'; }
 let lastPath = null;
 function render() { renderInner(); renderStaleBar(); }
+let mushafSpot = null;
 function renderInner() {
-  const p = routePath();
+  const raw = routePath();
+  const qi = raw.indexOf('?');
+  const p = qi >= 0 ? raw.slice(0, qi) : raw;
+  const query = qi >= 0 ? raw.slice(qi + 1) : '';
   app.setAttribute('data-qsize', qsize);
   if (!profile) {
     app.innerHTML = nameScreen(false);
@@ -1851,6 +1863,10 @@ function renderInner() {
   else if (p === '/adhkar') app.innerHTML = adhkarScreen();
   else if (/^\/adhkar\/\d+$/.test(p)) app.innerHTML = adhkarChapter(+p.split('/')[2]);
   else if (p === '/mushaf' || /^\/mushaf\/\d+$/.test(p)) {
+    const qp = {};
+    query.split('&').forEach(function (kv) { const b = kv.split('='); if (b[0]) qp[b[0]] = b[1]; });
+    if (qp.s && qp.a) mushafSpot = { s: parseInt(qp.s, 10), a: parseInt(qp.a, 10) };
+    else if (!query) mushafSpot = null;
     const want = /^\/mushaf\/(\d+)$/.test(p) ? parseInt(p.split('/')[2], 10) : (mushaf.page || mushafLastPage());
     mushaf.page = Math.max(1, Math.min(MUSHAF_PAGES, want));
     app.innerHTML = mushafScreen();
@@ -2102,7 +2118,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '7fc73a5929';
+const BUILD = 'a164a8989d';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
