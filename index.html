@@ -84,7 +84,9 @@ body { background: #f4efec; }
 .mhk-hero { position: relative; padding-bottom: 4px; }
 .mhk-hero-art { display: block; width: 100%; height: auto; margin: 4px 0 0; }
 .mhk-hero-logo { display: block; width: 100%; height: auto; margin: 0; }
-.mhk-hero-home .mhk-hero-logo { height: 158px; width: auto; max-width: 100%; margin: 0 auto 2px; }
+.mhk-hero-home { padding-bottom: 0; }
+.mhk-hero-home .mhk-bar { padding: 6px 12px 0; }
+.mhk-hero-home .mhk-hero-logo { height: 68px; width: auto; max-width: 100%; margin: 0 auto 0; }
 .mhk-hero-small .mhk-hero-art { max-height: 96px; object-fit: cover; object-position: 50% 42%; }
 
 .mhk-welcome {
@@ -166,22 +168,22 @@ body { background: #f4efec; }
 .mhk-row-go { color: var(--gold-dk); flex: none; }
 
 /* home grid — two columns, icon + name only */
-.mhk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.mhk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
 .mhk-gtile {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 9px; padding: 16px 8px; min-height: 104px;
+    gap: 6px; padding: 8px 6px; min-height: 76px;
     background: #fdf8ea; border: 1px solid #e3d3a8; border-radius: 16px;
     box-shadow: 0 2px 6px rgba(120, 95, 40, 0.12);
     text-align: center;
 }
 .mhk-gtile:active { background: #fbf1d8; }
 .mhk-gtile-ico {
-    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    flex: none; width: 34px; height: 34px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--green-700); color: var(--gold-lt);
 }
-.mhk-gtile-name { font-size: 0.86rem; font-weight: 800; color: var(--green-800); line-height: 1.4; }
-.mhk-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.mhk-gtile-name { font-size: 0.72rem; font-weight: 800; color: var(--green-800); line-height: 1.25; }
+.mhk-grid > :last-child:nth-child(3n+1) { grid-column: span 2; }
 .mhk-row-count {
     flex: none; font-size: 0.7rem; font-weight: 700; color: var(--gold-dk);
     background: rgba(217, 180, 90, 0.18); border: 1px solid #e3d3a8;
@@ -435,7 +437,7 @@ body { background: #f4efec; }
 }
 .mhk-foot {
     flex: none;
-    padding: 10px 14px 14px; text-align: center;
+    padding: 6px 14px 8px; text-align: center;
     font-size: 0.62rem; color: #7d917f; background: #051f18;
 }
 
@@ -615,10 +617,13 @@ body { background: #f4efec; }
 }
 .mhk-mv { border-radius: 4px; }
 .mhk-ded-name { display: block; margin-top: 2px; }
-.mhk-dedication { margin: 2px 2px 10px; text-align: center; font-size: .82rem; line-height: 1.7; color: #4a5a48; }
+.mhk-dedication { margin: 0 2px 5px; text-align: center; font-size: .7rem; line-height: 1.45; color: #4a5a48; }
 .mhk-owner { margin: 14px 0 4px; text-align: center; font-size: .82rem; color: #6b6a52; letter-spacing: .2px; }
 .mhk-stale { background: #f3e6c8; color: #6b5a2a; font-size: .76rem; text-align: center; padding: 7px 12px; line-height: 1.5; }
-.mhk-due { margin-top: 2px; }
+.mhk-due { margin-top: 0; }
+.mhk-due .mhk-card-title { margin-bottom: 0; font-size: .86rem; }
+.mhk-due-row { padding: 5px 0 !important; }
+.mhk-due-done { padding: 3px 12px !important; }
 .mhk-due-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(29,50,38,.08); }
 .mhk-due-row:first-of-type { border-top: 0; }
 .mhk-due-link { flex: 1; color: #1d3226; font-weight: 600; text-decoration: none; }
@@ -2513,7 +2518,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '9717b73032';
+const BUILD = '340c6fc096';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
