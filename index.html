@@ -15,6 +15,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
+html { font-size: calc(16px * var(--fs, 1)); }
 html, body { margin: 0; min-height: 100%; overflow-anchor: none; overflow-x: hidden; }
 body { background: #f4efec; }
 
@@ -105,6 +106,7 @@ body { background: #f4efec; }
 
 /* cream sheet */
 .mhk-sheet {
+    flex: none;
     margin: 14px 0 0;
     padding: 18px 14px 22px;
     background: linear-gradient(180deg, var(--cream) 0%, var(--cream-2) 100%);
@@ -310,7 +312,7 @@ body { background: #f4efec; }
 }
 .mhk-vtext {
     font-family: var(--quran); font-size: var(--qsize); color: #1d3226; line-height: 2.05;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    display: block;
 }
 .mhk-vtext.is-open { display: block; -webkit-line-clamp: unset; overflow: visible; }
 /* لا تعليم للعبارة المشتركة جوه الآيات: التظليل الذهبي اتشال بطلبها.
@@ -396,6 +398,7 @@ body { background: #f4efec; }
 
 /* bottom nav */
 .mhk-nav {
+    flex: none;
     margin-top: auto;
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
     gap: 2px; padding: 8px 4px 10px;
@@ -412,6 +415,7 @@ body { background: #f4efec; }
     color: #2b2208; font-weight: 700;
 }
 .mhk-foot {
+    flex: none;
     padding: 10px 14px 14px; text-align: center;
     font-size: 0.62rem; color: #7d917f; background: #051f18;
 }
@@ -629,6 +633,39 @@ body { background: #f4efec; }
 }
 .mhk-mushaf-surah span { background: #fdf8ea; padding: 0 10px; }
 .mhk-basmala { font-family: var(--quran); font-size: var(--qsize); text-align: center; margin: 2px 0 10px; color: #1d3226; }
+/* صفحة مصحف: ١٥ سطراً ثابتة، كل سطر يمتد من حافة لحافة زي المطبوع */
+.mhk-page {
+    background: #fdf8ea; border: 1px solid #e3d3a8; border-radius: 6px;
+    padding: 8px 8px 6px; --msize: 16.4px;
+}
+.mhk-line {
+    display: flex; flex-direction: row; justify-content: space-between; align-items: baseline;
+    white-space: nowrap; direction: rtl;
+    font-family: var(--quran); font-size: var(--msize); line-height: 1.92; color: #1d3226;
+    min-height: calc(var(--msize) * 1.92);
+}
+.mhk-line > span { flex: 0 0 auto; }
+.mhk-line.is-head {
+    justify-content: space-between; align-items: center; gap: 4px;
+    font-family: var(--ui); font-size: 10.5px; font-weight: 700; color: var(--green-800);
+    border-top: 1.5px solid #d9c48c; border-bottom: 1.5px solid #d9c48c;
+    background: linear-gradient(180deg, #fbf1d6, #f6e8c4);
+    padding: 1px 4px; margin: 2px 0; min-height: 0; line-height: 1.5;
+}
+.mhk-head-name {
+    flex: 0 1 auto; text-align: center; padding: 0 6px;
+    border-left: 1px solid #e0cf9e; border-right: 1px solid #e0cf9e;
+}
+.mhk-head-side { flex: 0 0 auto; font-weight: 600; font-size: 9.5px; color: #6b5b2e; }
+.mhk-line.is-bas { justify-content: center; font-size: calc(var(--msize) * 0.95); }
+.mhk-aya {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.95em; height: 1.95em; margin: 0 1px; flex: 0 0 auto;
+    font-family: var(--ui); font-size: 0.46em; line-height: 1; color: #4a3a10;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18.2' fill='%23fdf6e3' stroke='%23b8860b' stroke-width='1.7'/><circle cx='20' cy='20' r='14.2' fill='none' stroke='%23c9a227' stroke-width='1'/><circle cx='20' cy='2.2' r='1.9' fill='%23b8860b'/><circle cx='20' cy='37.8' r='1.9' fill='%23b8860b'/><circle cx='2.2' cy='20' r='1.9' fill='%23b8860b'/><circle cx='37.8' cy='20' r='1.9' fill='%23b8860b'/></svg>") center / 100% 100% no-repeat;
+}
+.mhk-page.is-tight { --msize: 0.86rem; }
+.mhk-page-no { text-align: center; font-family: var(--ui); font-size: 0.68rem; color: #6b5b2e; margin: 4px 0 0; }
 .mhk-mushaf-jump {
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
   }
@@ -690,6 +727,10 @@ let savedIds = read('muhkam.saved.v1', []);
 let profile = read('muhkam.name.v1', null);
 let savedOcc = read('muhkam.savedocc.v1', []);
 let qsize = read('muhkam.qsize.v1', 'md');
+/* حجم التطبيق كله: كل المقاسات بالـrem فبتكبر مع بعضها، وخط الآيات بيفضل درجة أكبر */
+const FS_STEPS = [['0.9', 'صغير'], ['1', 'عادي'], ['1.12', 'كبير'], ['1.25', 'أكبر']];
+let fscale = String(read('muhkam.fs.v1', '1'));
+if (!FS_STEPS.some((x) => x[0] === fscale)) fscale = '1';
 let expanded = new Set();
 let openNums = new Set();
 let shown = {};
@@ -900,11 +941,8 @@ function occRow(o, keyPrefix) {
     '<span class="mhk-ayahno">' + o.a + '</span><span class="mhk-surah">' + sname(o.s) + '</span>' +
     '<button type="button" class="mhk-save-occ' + (saved ? ' is-on' : '') + '" data-act="save-occ" data-s="' + o.s + '" data-a="' + o.a + '" data-key="' + keyPrefix + '">' +
     (saved ? 'محفوظ' : 'أضف إلى محفوظاتي') + '</button>' +
-    '<button type="button" class="mhk-occ-chev" data-act="expand" data-key="' + key + '" aria-expanded="false"><span class="mhk-chev">' + icon('chevronDown', 18) + '</span></button>' +
     '</div>' +
-    '<button type="button" class="mhk-occ-tap" data-act="expand" data-key="' + key + '" aria-expanded="false">' +
-    '<span class="mhk-vtext">' + verseHTML(o.t) + '</span>' +
-    '</button>' +
+    '<div class="mhk-occ-tap"><span class="mhk-vtext">' + verseHTML(o.t) + '</span></div>' +
     '<a class="mhk-link" href="#/mushaf/' + pageOf(o.s, o.a) + '?s=' + o.s + '&a=' + o.a + '">افتح الآية في المصحف</a>' +
     '<a class="mhk-link" href="#/g/' + o.s + '/' + o.a + '">مجموعة المتشابه</a>' +
     '</li>';
@@ -1405,6 +1443,9 @@ function settingsScreen() {
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">الإعدادات</div>' +
     notifCard() +
+    '<div class="mhk-card"><div class="mhk-card-title">حجم التطبيق</div><div class="mhk-sizes">' +
+    FS_STEPS.map(([k, label]) => '<button type="button" class="mhk-size' + (fscale === k ? ' is-on' : '') + '" data-act="fs" data-v="' + k + '">' + label + '</button>').join('') + '</div>' +
+    '<p class="mhk-meta" style="margin:6px 0 0">بيكبّر كل حاجة في التطبيق مع بعض، وخط الآيات بيفضل أكبر من باقي النص.</p></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">حجم خط الآيات</div><div class="mhk-sizes">' +
     sizes.map(([k, label]) => '<button type="button" class="mhk-size' + (qsize === k ? ' is-on' : '') + '" data-act="size" data-v="' + k + '">' + label + '</button>').join('') + '</div></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة، برواية حفص عن عاصم. وأسماء السور وأرقام الآيات كلها من النص نفسه.<br>اللي في النسخة دي: <b>' + D.words.length + '</b> مدخلاً · <b>' + D.pairs.length + '</b> زوجاً من الآيات المتشابهة · <b>' + D.repeated.length + '</b> آية متكررة · <b>' + D.numbers.length + '</b> عدداً.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.<br>الأذكار: نصها وتخريجها من حصن المسلم للقحطاني، وكل ذكر تحته تخريجه. والذكر اللي ما اتأكدش لفظه من نسختين مش موجود.<br>التطبيق من إعداد أم مصعب.</p></div>' +
@@ -1750,6 +1791,101 @@ function loadJuz(j, p) {
     })
     .catch(() => { mushaf.loading[j] = false; mushaf.failed[j] = true; mushafBody(); });
 }
+/* كلمات الآية بعد ضم علامات الوقف القائمة بذاتها إلى الكلمة، فتصير حدود السطور مطابقة للمطبوع */
+const AYAH_WORDS = {};
+const WAQF_CHARS = '\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC\u06DE\u06E9\u06E3\u06E2\u06E4\u0640';
+function ayahWords(t) {
+  if (AYAH_WORDS[t]) return AYAH_WORDS[t];
+  const out = []; let pend = '';
+  String(t).split(/\s+/).forEach(function (tok) {
+    if (!tok) return;
+    let core = '';
+    for (const ch of tok) if (WAQF_CHARS.indexOf(ch) < 0) core += ch;
+    if (!core) {
+      if (out.length) out[out.length - 1] += ' ' + tok;
+      else pend = (pend + ' ' + tok).trim();
+    } else {
+      out.push(pend ? (pend + ' ' + tok).trim() : tok);
+      pend = '';
+    }
+  });
+  AYAH_WORDS[t] = out;
+  return out;
+}
+function arNum(n) { return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+function mushafPageHTML(page) {
+  const mut = mutashabihSet();
+  const spot = mushafSpot;
+  let out = '';
+  (page.lines || []).forEach(function (slot) {
+    if (slot === null || slot === undefined) { out += '<div class="mhk-line"></div>'; return; }
+    if (!Array.isArray(slot)) {
+      if (slot.h) {
+        const su = (D.surahs[slot.h - 1] || {});
+        out += '<div class="mhk-line is-head">' +
+          '<span class="mhk-head-side">آياتها ' + arNum(su.ayat || '') + '</span>' +
+          '<span class="mhk-head-name">سورة ' + sname(slot.h) + '</span>' +
+          '<span class="mhk-head-side">جزء ' + arNum(juzOfPage(page.p)) + '</span></div>';
+      }
+      else out += '<div class="mhk-line is-bas"><span>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span></div>';
+      return;
+    }
+    let inner = '';
+    slot.forEach(function (tok) {
+      const s = tok[0], a = tok[1], w = tok[2];
+      const ay = mushafAyah(s, a);
+      if (w < 0) { inner += '<span class="mhk-aya">' + arNum(a) + '</span>'; return; }
+      const words = ay ? ayahWords(ay.t) : [];
+      const txt = words[w] || '';
+      const isMut = mut.has(s + ':' + a);
+      const isSpot = spot && spot.s === s && spot.a === a;
+      inner += '<span class="mhk-w' + (isMut ? ' is-mut' : '') + (isSpot ? ' is-spot' : '') +
+        '" id="mw-' + s + '-' + a + '-' + w + '" data-act="mw" data-s="' + s + '" data-a="' + a + '" data-w="' + w + '">' + esc(txt) + '</span>';
+    });
+    out += '<div class="mhk-line">' + inner + '</div>';
+  });
+  return '<div class="mhk-page" id="mhk-page"><div class="mhk-lines">' + out + '</div>' +
+    '<div class="mhk-page-no">' + arNum(page.p) + '</div></div>';
+}
+/* الكلمة اللي تتضغط في المصحف: تطابق تام، أو بعد «ال» التعريف — وإلا آية الكلمة نفسها */
+function normWordToken(t) {
+  return adhNorm(String(t).replace(/\u0671/g, '\u0627')).trim();
+}
+function wordIdForToken(tok) {
+  const k = normWordToken(tok);
+  if (!k) return null;
+  const keys = [k];
+  const bare = k.replace(/^ال/, '');
+  if (bare && bare !== k) keys.push(bare);
+  for (let i = 0; i < keys.length; i++) {
+    const hit = D.words.find(function (x) { return normWordToken(x.word) === keys[i]; });
+    if (hit) return hit.id;
+  }
+  return null;
+}
+function mushafAyah(s, a) {
+  for (const j in mushaf.data) {
+    const d = mushaf.data[j];
+    if (!d || !d.pages) continue;
+    for (const pg of d.pages) for (const ay of (pg.ayat || [])) if (ay.s === s && ay.a === a) return ay;
+  }
+  return null;
+}
+/* لو سطر أطول من عرض الصفحة، نصغّر خط الصفحة كلها — ولا نمدّد النص ولا نقصّه */
+function fitMushafPage() {
+  const pg = document.getElementById('mhk-page');
+  if (!pg) return;
+  const lines = Array.prototype.slice.call(pg.querySelectorAll('.mhk-line'));
+  let size = 16.4, guard = 0;
+  pg.style.setProperty('--msize', size + 'px');
+  while (guard++ < 24) {
+    const over = lines.some(function (l) { return l.scrollWidth > l.clientWidth + 1; });
+    if (!over) { pg.removeAttribute('data-overflow'); return; }
+    size -= 0.4;
+    if (size < 11.6) { size = 11.6; pg.style.setProperty('--msize', size + 'px'); pg.setAttribute('data-overflow', '1'); return; }
+    pg.style.setProperty('--msize', size + 'px');
+  }
+}
 function mushafBody() {
   const box = document.getElementById('mushaf-body');
   if (!box) return;
@@ -1765,6 +1901,21 @@ function mushafBody() {
   }
   const page = (d.pages || []).filter((x) => x.p === p)[0];
   if (!page) { box.innerHTML = '<p class="mhk-meta" style="text-align:center">الصفحة مش موجودة.</p>'; return; }
+  if (page.lines) {
+    box.innerHTML = mushafPageHTML(page);
+    fitMushafPage();
+    const pos0 = document.getElementById('mushaf-pos');
+    if (pos0) pos0.textContent = 'صفحة ' + p + ' · جزء ' + jz;
+    if (mushafSpot) {
+      const sp = document.getElementById('mw-' + mushafSpot.s + '-' + mushafSpot.a + '-0');
+      if (sp) setTimeout(function () { sp.scrollIntoView({ block: 'center' }); }, 80);
+    }
+    const ss = document.getElementById('mushaf-surah');
+    if (ss) ss.value = String(page.ayat[0].s);
+    const sj = document.getElementById('mushaf-juz');
+    if (sj) sj.value = String(jz);
+    return;
+  }
   const mut = mutashabihSet();
   let html = '';
   let surahShown = 0;
@@ -2033,6 +2184,7 @@ function renderInner() {
   const p = qi >= 0 ? raw.slice(0, qi) : raw;
   const query = qi >= 0 ? raw.slice(qi + 1) : '';
   app.setAttribute('data-qsize', qsize);
+  document.documentElement.style.setProperty('--fs', fscale);
   if (!profile) {
     app.innerHTML = nameScreen(false);
     if (p !== lastPath) { lastPath = p; routeScroll(); }
@@ -2235,6 +2387,15 @@ document.addEventListener('click', (e) => {
       if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
       else if (allDone) setTimeout(function () { rerenderKeepScroll(); }, 400);
     }
+  } else if (act === 'fs') {
+    fscale = String(el.getAttribute('data-v'));
+    write('muhkam.fs.v1', fscale);
+    render();
+  } else if (act === 'mw') {
+    const s2 = +el.getAttribute('data-s'), a2 = +el.getAttribute('data-a');
+    const hit = wordIdForToken(el.textContent || '');
+    if (hit) { go('#/' + hit); return; }
+    go('#/g/' + s2 + '/' + a2);
   } else if (act === 'due-done') {
     const k = el.getAttribute('data-k');
     el.disabled = true;
@@ -2321,7 +2482,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'ff9af30529';
+const BUILD = '8b523dafb7';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
