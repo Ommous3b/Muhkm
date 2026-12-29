@@ -603,6 +603,8 @@ body { background: #f4efec; }
 .mhk-rows-title { margin: 16px 2px 8px; font-size: .86rem; font-weight: 700; color: #2c4636; letter-spacing: .2px; }
 .mhk-rows-title:first-child { margin-top: 6px; }
 .mhk-adh-card { margin: 0 0 10px; }
+.mhk-adh-count { border: 1px solid rgba(29,50,38,.22); background: #fffdf7; color: #2c4636; border-radius: 999px; padding: 5px 15px; font-family: inherit; font-size: .8rem; min-width: 64px; }
+.mhk-adh-count.is-done { background: #2c4636; border-color: #2c4636; color: #fffdf7; }
 .mhk-adh-text { font-family: var(--quran); font-size: 1.05rem; line-height: 2.1; color: #1d3226; }
 .mhk-adh-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(29,50,38,.1); font-size: .78rem; color: #6b6a52; }
 .mhk-adh-ref { flex: 1 1 100%; }
@@ -1607,6 +1609,7 @@ function adhkarScreen() {
     '<div id="adh-results" hidden></div>' +
     '<div id="adh-groups">' + body + '</div></div>' + nav('#/') + foot + '</div>';
 }
+const adhCounts = {};
 function adhkarChapter(i) {
   loadAdhkar();
   if (!adhkar.data) {
@@ -1616,10 +1619,15 @@ function adhkarChapter(i) {
   }
   const c = adhkar.data.chapters[i];
   if (!c) return notFound();
-  const cards = c.a.map((a) =>
-    '<div class="mhk-card mhk-adh-card"><div class="mhk-adh-text">' + esc(a.t) + '</div>' +
-    '<div class="mhk-adh-meta"><span>التكرار: ' + esc(String(a.c)) + '</span>' +
-    (a.r ? '<span class="mhk-adh-ref">' + esc(a.r) + '</span>' : '') + '</div></div>').join('');
+  const cards = c.a.map((a, k) => {
+    const n = Math.max(1, parseInt(a.c, 10) || 1);
+    const v = adhCounts[i + ':' + k] || 0;
+    const label = v >= n ? 'تم ✓' : (v ? v + ' / ' + n : 'عدّ');
+    return '<div class="mhk-card mhk-adh-card" id="adh-card-' + i + '-' + k + '"><div class="mhk-adh-text">' + esc(a.t) + '</div>' +
+      '<div class="mhk-adh-meta"><span>التكرار: ' + esc(String(n)) + '</span>' +
+      '<button type="button" class="mhk-adh-count' + (v >= n ? ' is-done' : '') + '" data-act="adh-count" data-i="' + i + '" data-k="' + k + '" data-n="' + n + '">' + label + '</button>' +
+      (a.r ? '<span class="mhk-adh-ref">' + esc(a.r) + '</span>' : '') + '</div></div>';
+  }).join('');
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">' + c.n + '</div>' +
     '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + c.a.length + ' ذكر · النص والتخريج كما في الكتاب</p>' +
@@ -1809,6 +1817,18 @@ document.addEventListener('click', (e) => {
     qsize = el.getAttribute('data-v');
     write('muhkam.qsize.v1', qsize);
     render();
+  } else if (act === 'adh-count') {
+    const ci = el.getAttribute('data-i'), kk = el.getAttribute('data-k');
+    const n = Math.max(1, parseInt(el.getAttribute('data-n'), 10) || 1);
+    const key = ci + ':' + kk;
+    const v = Math.min(n, (adhCounts[key] || 0) + 1);
+    adhCounts[key] = v;
+    el.textContent = v >= n ? 'تم ✓' : v + ' / ' + n;
+    if (v >= n) {
+      el.classList.add('is-done');
+      const next = document.getElementById('adh-card-' + ci + '-' + (parseInt(kk, 10) + 1));
+      if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250);
+    }
   } else if (act === 'due-done') {
     const d = readDue();
     if (d.k.indexOf(el.getAttribute('data-k')) < 0) d.k.push(el.getAttribute('data-k'));
@@ -1877,7 +1897,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '900e50fd8d';
+const BUILD = '8b52677ef9';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
