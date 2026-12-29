@@ -640,6 +640,15 @@ body { background: #f4efec; }
 .mhk-encourage-end { text-align: center; margin: 18px 0 0; font-size: 1rem; animation: mhkFade .5s ease both; }
 @keyframes mhkFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .mhk-juz.is-off { opacity: .42; }
+.mhk-hifz {
+    display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 7px;
+    border-radius: 999px; border: 1px solid rgba(29,50,38,.2); background: #fffdf7;
+    color: #6b6a52; font-size: .62rem; line-height: 1.7; white-space: nowrap; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.mhk-hifz b { font-weight: 700; }
+.mhk-hifz.is-on { background: #2c4636; border-color: #2c4636; color: #f8f1de; }
+.mhk-pair-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .mhk-tas-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 14px; }
 .mhk-tas-chip {
     border: 1px solid rgba(29,50,38,.18); background: #fffdf7; color: #2c4636;
@@ -701,6 +710,9 @@ function markSeen(q) {
   seenMap[qKey(q)] = t;
   write(SEEN_KEY, seenMap);
 }
+/* ---------- what she has memorised ----------
+   A mark per entry in the mutashabihat lists. The quiz can be built from these only. */
+let hifz = read('muhkam.hifz.v1', []);
 let tasbih = read('muhkam.tasbih.v1', null) || { k: 0, n: {} };
 const TASBIH_LIST = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَّهِ', 'اللَّهُ أَكْبَرُ', 'لَا إِلَهَ إِلَّا اللَّهُ', 'أَسْتَغْفِرُ اللَّهَ', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ'];
 
@@ -749,6 +761,11 @@ function nav(active) {
   const items = [['#/', 'home', 'الرئيسية'], ['#/words', 'layers', 'الكلمات'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/encyclopedia', 'book', 'الموسوعة'], ['#/mushaf', 'book', 'المصحف'], ['#/settings', 'gear', 'الإعدادات']];
   return '<nav class="mhk-nav" aria-label="أقسام التطبيق">' + items.map(([to, ic, label]) =>
     '<a href="' + to + '"' + (to === active ? ' aria-current="page"' : '') + '>' + icon(ic, 19) + label + '</a>').join('') + '</nav>';
+}
+function isHifz(key) { return hifz.indexOf(key) >= 0; }
+function hifzBtn(key) {
+  const on = isHifz(key);
+  return '<span class="mhk-hifz' + (on ? ' is-on' : '') + '" role="button" tabindex="0" data-act="hifz" data-key="' + key + '" aria-pressed="' + on + '" aria-label="' + (on ? 'محفوظ' : 'حفظ') + '">' + icon('bookmark', 13) + '<b>' + (on ? 'محفوظ' : 'حفظ') + '</b></span>';
 }
 const foot = '<p class="mhk-foot">نسخة أولى · نص المصحف برواية حفص عن عاصم، رسم عثماني</p>';
 const tip = (title, text) => '<div class="mhk-tip"><span class="mhk-tip-ico">' + icon('bulb', 22) + '</span><span><span class="mhk-tip-title">' + title + '</span><span class="mhk-tip-text">' + text + '</span></span></div>';
@@ -893,7 +910,7 @@ function wordRow(w) {
     '<span class="mhk-orn">' + w.word + '</span>' +
     '<span class="mhk-wordrow-body"><span class="mhk-wordrow-name">' + w.word + '</span><span class="mhk-wordrow-sub">في ' + surahLabel(w.surahCount) + '</span></span>' +
     ((w.kind === 'phrase' || w.tag) ? '<span class="mhk-kind">' + (w.tag || 'عبارة') + '</span>' : '') +
-    '<span class="mhk-count">' + occLabel(w.count) + '</span><span class="mhk-wordrow-go">' + icon('chevron', 17) + '</span></a>';
+    '<span class="mhk-count">' + occLabel(w.count) + '</span>' + hifzBtn('w:' + w.id) + '<span class="mhk-wordrow-go">' + icon('chevron', 17) + '</span></a>';
 }
 
 function wordScreen(id) {
@@ -935,7 +952,7 @@ function mawadiScreen() {
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات المواضع</div>' +
     '<p class="mhk-meta" style="text-align:center;margin-top:-6px">آيات وعبارات متشابهة، وكل مواضعها في القرآن.</p>' +
     D.repeated.slice(0, n).map((r) => '<div class="mhk-pair"><div class="mhk-pair-v">' + verseHTML(r.t) + '</div>' +
-      '<div class="mhk-pair-ref">' + (r.kind === 'letters' ? 'حروف مقطعة · ' : r.kind === 'phrase' ? 'عبارة · ' : '') + occLabel(r.locs.length) + '</div><div class="mhk-locs">' +
+      '<div class="mhk-pair-head"><div class="mhk-pair-ref">' + (r.kind === 'letters' ? 'حروف مقطعة · ' : r.kind === 'phrase' ? 'عبارة · ' : '') + occLabel(r.locs.length) + '</div>' + hifzBtn('p:' + r.locs[0].s + ':' + r.locs[0].a) + '</div><div class="mhk-locs">' +
       r.locs.map((l) => '<span class="mhk-loc">' + sname(l.s) + ' ' + l.a + '</span>').join('') + '</div></div>').join('') +
     (n < D.repeated.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '') +
     '</div>' + nav('') + foot + '</div>';
@@ -1053,6 +1070,25 @@ function buildPool(juz) {
   return pool.filter(function (q) { return !seenToday(q); });
 }
 
+function hifzPool() {
+  const pool = [];
+  hifz.forEach(function (key) {
+    const p = String(key).split(':');
+    if (p[0] === 'w') {
+      const w = D.words.filter(function (x) { return x.id === p[1]; })[0];
+      if (w) w.occ.forEach(function (o) { pool.push({ type: 'word', w: w, occ: o, surah: o.s, juz: o.j }); });
+    } else if (p[0] === 'p') {
+      const rep = D.repeated.filter(function (r) { return r.locs[0].s === +p[1] && r.locs[0].a === +p[2]; })[0];
+      if (rep) {
+        const n = rep.locs.length;
+        const base = [n, n + 1, n - 1, n + 2].filter(function (v, k, arr) { return v >= 2 && arr.indexOf(v) === k; });
+        pool.push({ type: 'places', text: rep.t, locs: rep.locs, answer: n, base: base.slice(0, 4), surah: rep.locs[0].s, juz: rep.locs[0].j });
+      }
+    }
+  });
+  return pool.filter(function (q) { return !seenToday(q); });
+}
+
 function juzCounts() {
   const out = {};
   for (let n = 1; n <= 30; n++) out[n] = buildPool(n).length;
@@ -1163,7 +1199,8 @@ function quizIntro() {
   }
   return '<div class="mhk-card" style="text-align:center"><p class="mhk-gloss">اختبار كامل من المصحف كله، أو اختبار في جزء واحد تختاره. 50 سؤالاً في الدورة، ومفيش سؤال بيتكرر فيها.</p>' +
     '<p class="mhk-meta">الأسئلة المتاحة النهاردة في المصحف كله: ' + total + ' سؤالاً. والسؤال اللي شفته ما بيرجعش تاني نفس اليوم.</p>' +
-    '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-start" data-j="0" style="width:100%">ابدأ اختبار كامل</button></div>' +
+    (hifzPool().length ? '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-start" data-mine="1" style="width:100%">اختبار من اللي حفظته (' + hifzPool().length + ' سؤالاً)</button>' : '') +
+    '<button type="button" class="mhk-btn' + (hifzPool().length ? ' mhk-btn-outline' : ' mhk-btn-gold') + '" data-act="quiz-start" data-j="0" style="width:100%' + (hifzPool().length ? ';margin-top:8px' : '') + '">ابدأ اختبار كامل</button></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">اختبار جزء</div>' +
     '<p class="mhk-meta" style="margin-top:-4px">اختر الجزء، والرقم الصغير هو عدد الأسئلة المتاحة فيه.</p>' +
     '<div class="mhk-juzgrid">' + cells.join('') + '</div></div>' + missCard();
@@ -1179,7 +1216,7 @@ function quizResult() {
     '<div class="mhk-bar-track"><div class="mhk-bar-fill" style="width:' + pct + '%"></div></div>' +
     '<p class="mhk-encourage">' + esc(quiz.line) + '</p>' +
     (quiz.missed.length ? '<div style="text-align:right;margin-top:10px"><div class="mhk-card-title">راجع دي</div><ul class="mhk-missed">' + missed + '</ul></div>' : '') +
-    '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-start" data-j="' + quiz.juz + '" style="width:100%;margin-top:10px">' + icon('refresh', 17) + 'أعد الاختبار</button>' +
+    '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-start"' + (quiz.mine ? ' data-mine="1"' : ' data-j="' + quiz.juz + '"') + ' style="width:100%;margin-top:10px">' + icon('refresh', 17) + 'أعد الاختبار</button>' +
     '<button type="button" class="mhk-mini" data-act="quiz-reset" style="margin-top:8px">اختبار جزء تاني</button>' +
     '</div>';
 }
@@ -2028,8 +2065,18 @@ document.addEventListener('click', (e) => {
     const rq = reviewQuiz();
     if (rq) { quiz = rq; if (routePath() !== '/quiz') location.hash = '#/quiz'; else render(); }
   } else if (act === 'quiz-start') {
+    const mine = el.getAttribute('data-mine') === '1';
     const j = parseInt(el.getAttribute('data-j') || '0', 10);
-    quiz = buildQuiz(j || null); render();
+    quiz = mine ? buildQuiz(null, hifzPool()) : buildQuiz(j || null);
+    if (quiz) quiz.mine = mine;
+    render();  /* null when nothing is left today: the intro says so */
+  } else if (act === 'hifz') {
+    e.preventDefault();
+    const key = el.getAttribute('data-key');
+    const at = hifz.indexOf(key);
+    if (at >= 0) hifz.splice(at, 1); else hifz.push(key);
+    write('muhkam.hifz.v1', hifz);
+    render();
   } else if (act === 'quiz-reset') {
     quiz = null; render();
   } else if (act === 'quiz-answer') {
@@ -2050,7 +2097,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'f188b4ebaa';
+const BUILD = 'a9cd7ec940';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
