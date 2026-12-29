@@ -916,7 +916,7 @@ function readDue() {
   return v && v.d === todayKey() ? v : { d: todayKey(), k: [] };
 }
 /* the daily Quran portion is a setting, not a constant: one place to change it */
-const QURAN_PAGES_DEFAULT = 2;
+const QURAN_PAGES_DEFAULT = 4;
 function quranPages() {
   const v = parseInt(read('muhkam.quranpages.v1', QURAN_PAGES_DEFAULT), 10);
   return v >= 1 && v <= 20 ? v : QURAN_PAGES_DEFAULT;
@@ -928,11 +928,20 @@ function quranPagesLabel() {
   if (n <= 10) return n + ' صفحات';
   return n + ' صفحة';
 }
-function dueItems() {
+/* أذكار الورد بتتبع وقت الجهاز: الصباح، ثم المساء، ثم النوم بعد ما يخلص المساء */
+function adhDueRow() {
   const h = new Date().getHours();
+  if (h >= 4 && h < 16) return { k: 'adh-morning', label: 'أذكار الصباح', to: '#/adhkar/0' };
+  const done = adhToday().done || {};
+  const eveningDone = !!done['1'] || readDue().k.indexOf('adh-evening') >= 0;
+  return eveningDone
+    ? { k: 'adh-sleep', label: 'أذكار النوم', to: '#/adhkar/28' }
+    : { k: 'adh-evening', label: 'أذكار المساء', to: '#/adhkar/1' };
+}
+function dueItems() {
   const list = [];
   list.push({ k: 'quran', label: 'ورد القرآن · ' + quranPagesLabel(), to: '#/mushaf' });
-  list.push({ k: 'sleep', label: 'أذكار النوم', to: '#/adhkar/28' });
+  list.push(adhDueRow());
   const due = readDue();
   return list.filter((x) => due.k.indexOf(x.k) < 0);
 }
@@ -1874,6 +1883,19 @@ function adhkarScreen() {
     '<div id="adh-groups">' + body + '</div></div>' + nav('#/') + foot + '</div>';
 }
 const adhCounts = read('muhkam.adhcount.v1', {}) || {};
+/* الأذكار يومية: العدّاد يبدأ من جديد كل يوم، واليوم مربوط بتاريخه */
+const ADH_DAY_KEY = 'muhkam.adhday.v1';
+function adhToday() {
+  const d = read(ADH_DAY_KEY, null);
+  return d && d.d === todayKey() ? d : { d: todayKey(), done: {} };
+}
+(function adhNewDay() {
+  const d = read(ADH_DAY_KEY, null);
+  if (d && d.d === todayKey()) return;
+  Object.keys(adhCounts).forEach(function (k) { delete adhCounts[k]; });
+  write('muhkam.adhcount.v1', adhCounts);
+  write(ADH_DAY_KEY, { d: todayKey(), done: {} });
+})();
 function adhkarChapter(i) {
   loadAdhkar();
   if (!adhkar.data) {
@@ -2187,6 +2209,7 @@ document.addEventListener('click', (e) => {
     const ci = el.getAttribute('data-i');
     Object.keys(adhCounts).forEach(function (k) { if (k.indexOf(ci + ':') === 0) delete adhCounts[k]; });
     write('muhkam.adhcount.v1', adhCounts);
+    const ad = adhToday(); delete ad.done[ci]; write(ADH_DAY_KEY, ad);
     render();
     window.scrollTo(0, 0);
   } else if (act === 'adh-count') {
@@ -2200,16 +2223,15 @@ document.addEventListener('click', (e) => {
     if (v >= n) {
       el.classList.add('is-done');
       el.textContent = 'تم ✓';
+      const ch = (adhkar.data && adhkar.data.chapters[ci]) || null;
+      const allDone = ch && ch.a.every(function (a2, k2) {
+        const nn = Math.max(1, parseInt(a2.c, 10) || 1);
+        return (adhCounts[ci + ':' + k2] || 0) >= nn;
+      });
+      if (allDone) { const t = adhToday(); t.done[ci] = 1; write(ADH_DAY_KEY, t); }
       const next = document.getElementById('adh-card-' + ci + '-' + (parseInt(kk, 10) + 1));
       if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
-      else {
-        const ch = (adhkar.data && adhkar.data.chapters[ci]) || null;
-        const allDone = ch && ch.a.every(function (a2, k2) {
-          const nn = Math.max(1, parseInt(a2.c, 10) || 1);
-          return (adhCounts[ci + ':' + k2] || 0) >= nn;
-        });
-        if (allDone) setTimeout(function () { rerenderKeepScroll(); }, 400);
-      }
+      else if (allDone) setTimeout(function () { rerenderKeepScroll(); }, 400);
     }
   } else if (act === 'due-done') {
     const k = el.getAttribute('data-k');
@@ -2297,7 +2319,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'b1ef2cbd3d';
+const BUILD = 'e6db49ac81';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
