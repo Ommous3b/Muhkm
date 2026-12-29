@@ -1962,6 +1962,14 @@ let routeDepth = 0;
 let navBusy = false;
 /* the app restores scroll itself, so the browser must not do it as well */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+/* where she was on each screen, remembered as she leaves it */
+const scrollMemo = {};
+function rememberHere() { try { scrollMemo[location.hash] = window.scrollY; } catch (e) {} }
+function go(hash) { rememberHere(); navBusy = true; location.hash = hash; }
+document.addEventListener('click', function (e) {
+  const a = e.target && e.target.closest ? e.target.closest('a[href], [data-act]') : null;
+  if (a) { rememberHere(); navBusy = true; }
+}, true);
 /* every screen is its own history entry, and each entry remembers how far she had scrolled */
 function routeScroll() {
   const st = history.state || {};
@@ -1971,7 +1979,7 @@ function routeScroll() {
     try { history.replaceState(st, '', location.href); } catch (e) {}
   }
   routeDepth = st.d;
-  const y = (st.key === location.hash && typeof st.y === 'number') ? st.y : 0;
+  const y = (location.hash in scrollMemo) ? scrollMemo[location.hash] : 0;
   navBusy = true;
   const put = function () { window.scrollTo(0, y); };
   requestAnimationFrame(put);
@@ -1984,13 +1992,7 @@ window.addEventListener('scroll', function () {
   scrollSaveTimer = setTimeout(function () {
     scrollSaveTimer = 0;
     if (navBusy) return;
-    try {
-      const st = history.state || {};
-      /* only the entry that owns this screen may record its scroll */
-      if (st.key !== location.hash) return;
-      st.y = window.scrollY;
-      history.replaceState(st, '', location.href);
-    } catch (e) {}
+    rememberHere();
   }, 150);
 }, { passive: true });
 function render() { renderInner(); renderStaleBar(); }
@@ -2084,7 +2086,7 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     const fb = el.getAttribute('data-fallback') || '/';
     if (routeDepth > 1 && history.length > 1) history.back();
-    else location.hash = '#' + fb;
+    else go('#' + fb);
     return;
   }
   if (act === 'locked') { const n = document.getElementById('locked-note'); n.hidden = !n.hidden; return; }
@@ -2252,7 +2254,7 @@ document.addEventListener('click', (e) => {
     }
   } else if (act === 'quiz-miss') {
     const rq = reviewQuiz();
-    if (rq) { quiz = rq; if (routePath() !== '/quiz') location.hash = '#/quiz'; else render(); }
+    if (rq) { quiz = rq; if (routePath() !== '/quiz') go('#/quiz'); else render(); }
   } else if (act === 'quiz-start') {
     const mine = el.getAttribute('data-mine') === '1';
     const j = parseInt(el.getAttribute('data-j') || '0', 10);
@@ -2289,7 +2291,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '55a637743f';
+const BUILD = 'c79d150e61';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
