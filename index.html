@@ -715,6 +715,14 @@ function markSeen(q) {
 /* ---------- what she has memorised ----------
    A mark per entry in the mutashabihat lists. The quiz can be built from these only. */
 let hifz = read('muhkam.hifz.v1', []);
+/* a session is short and varies: the length is picked per run and shown before she starts */
+const QUIZ_LENGTHS = [5, 10, 20, 30];
+let nextLen = 0;
+function qWord(n) { return n + ' ' + (n === 1 ? 'سؤال واحد' : (n <= 10 ? 'أسئلة' : 'سؤالاً')); }
+function pickLen(avail) {
+  if (!nextLen) nextLen = QUIZ_LENGTHS[Math.floor(Math.random() * QUIZ_LENGTHS.length)];
+  return Math.max(1, Math.min(nextLen, avail));
+}
 let tasbih = read('muhkam.tasbih.v1', null) || { k: 0, n: {} };
 const TASBIH_LIST = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَّهِ', 'اللَّهُ أَكْبَرُ', 'لَا إِلَهَ إِلَّا اللَّهُ', 'أَسْتَغْفِرُ اللَّهَ', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ'];
 
@@ -1115,10 +1123,10 @@ function pickType(list, n, spread) {
   return spread ? spreadPick(list, n) : shuffle(list).slice(0, n);
 }
 
-function buildQuiz(juz, forcedPool) {
+function buildQuiz(juz, forcedPool, len) {
   const pool = forcedPool || buildPool(juz);
   if (!pool.length) return null;
-  const total = Math.min(50, pool.length);
+  const total = Math.min(len || nextLen || 20, pool.length);
   const byType = (t) => pool.filter((q) => q.type === t);
   const wordQs = byType('word'), placeQs = byType('places'), verseQs = byType('verse'), pairQs = byType('pair');
   const spread = !juz;
@@ -1198,10 +1206,13 @@ function quizIntro() {
   for (let n = 1; n <= 30; n++) {
     cells.push('<button type="button" class="mhk-juz' + (counts[n] ? '' : ' is-off') + '" data-act="quiz-start" data-j="' + n + '"' + (counts[n] ? '' : ' disabled') + '><b>' + n + '</b><span>' + counts[n] + '</span></button>');
   }
-  return '<div class="mhk-card" style="text-align:center"><p class="mhk-gloss">اختبار كامل من المصحف كله، أو اختبار في جزء واحد تختاره. 50 سؤالاً في الدورة، ومفيش سؤال بيتكرر فيها.</p>' +
+  const wantFull = pickLen(total);
+  const wantMine = hifzPool().length ? pickLen(hifzPool().length) : 0;
+  return '<div class="mhk-card" style="text-align:center"><p class="mhk-gloss">اختبار كامل من المصحف كله، أو اختبار في جزء واحد تختاره. الدورة قصيرة وطولها بيتغير كل مرة، ومفيش سؤال بيتكرر فيها.</p>' +
     '<p class="mhk-meta">الأسئلة المتاحة النهاردة في المصحف كله: ' + total + ' سؤالاً. والسؤال اللي شفته ما بيرجعش تاني نفس اليوم.</p>' +
-    (hifzPool().length ? '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-start" data-mine="1" style="width:100%">اختبار من اللي حفظته (' + hifzPool().length + ' سؤالاً)</button>' : '') +
-    '<button type="button" class="mhk-btn' + (hifzPool().length ? ' mhk-btn-outline' : ' mhk-btn-gold') + '" data-act="quiz-start" data-j="0" style="width:100%' + (hifzPool().length ? ';margin-top:8px' : '') + '">ابدأ اختبار كامل</button></div>' +
+    (hifzPool().length ? '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-start" data-mine="1" style="width:100%">اختبار من اللي حفظته (' + qWord(wantMine) + ')</button>' : '') +
+    '<button type="button" class="mhk-btn' + (hifzPool().length ? ' mhk-btn-outline' : ' mhk-btn-gold') + '" data-act="quiz-start" data-j="0" style="width:100%' + (hifzPool().length ? ';margin-top:8px' : '') + '">ابدأ اختبار كامل (' + qWord(wantFull) + ')</button>' +
+    (wantFull < nextLen ? '<p class="mhk-meta" style="text-align:center;margin-top:6px">المتاح النهاردة ' + qWord(wantFull) + ' بس، فهنبدأ بيه.</p>' : '') + '</div>' +
     '<div class="mhk-card"><div class="mhk-card-title">اختبار جزء</div>' +
     '<p class="mhk-meta" style="margin-top:-4px">اختر الجزء، والرقم الصغير هو عدد الأسئلة المتاحة فيه.</p>' +
     '<div class="mhk-juzgrid">' + cells.join('') + '</div></div>' + missCard();
@@ -2088,8 +2099,11 @@ document.addEventListener('click', (e) => {
   } else if (act === 'quiz-start') {
     const mine = el.getAttribute('data-mine') === '1';
     const j = parseInt(el.getAttribute('data-j') || '0', 10);
-    quiz = mine ? buildQuiz(null, hifzPool()) : buildQuiz(j || null);
+    const pool = mine ? hifzPool() : buildPool(j || null);
+    const len = pickLen(pool.length);
+    quiz = buildQuiz(j || null, pool, len);
     if (quiz) quiz.mine = mine;
+    nextLen = 0;
     render();  /* null when nothing is left today: the intro says so */
   } else if (act === 'hifz') {
     e.preventDefault();
@@ -2118,7 +2132,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'a164a8989d';
+const BUILD = 'e3ef9bd00f';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
