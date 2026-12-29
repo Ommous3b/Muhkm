@@ -1096,7 +1096,7 @@ function settingsScreen() {
     '<div class="mhk-sheet"><div class="mhk-sheet-title">الإعدادات</div>' +
     '<div class="mhk-card"><div class="mhk-card-title">حجم خط الآيات</div><div class="mhk-sizes">' +
     sizes.map(([k, label]) => '<button type="button" class="mhk-size' + (qsize === k ? ' is-on' : '') + '" data-act="size" data-v="' + k + '">' + label + '</button>').join('') + '</div></div>' +
-    '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.</p></div>' +
+    '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.<br>الأذكار: نصها وتخريجها من حصن المسلم للقحطاني، وكل ذكر تحته تخريجه. والذكر اللي ما اتأكدش لفظه من نسختين مش موجود.</p></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">نسخة أولى</div><p class="mhk-meta">الشغال دلوقتي: مكتبة المتشابهات، قائمة الكلمات مع البحث، صفحة الكلمة بمواضعها، الأرقام في القرآن، محفوظاتي، اختبار الحفظ، الموسوعة، والإعدادات.<br>لسه مش شغال: لوحة الإدارة (مقفلة)، وزيادة كلمات جديدة على المجموعة الحالية.</p></div>' +
     '<p class="mhk-meta">المحفوظات وحجم الخط بيتحفظوا على الجهاز ده، ومش بيتزامنوا بين الأجهزة.</p>' +
     '</div>' + nav('#/settings') + foot + '</div>';
@@ -1516,7 +1516,6 @@ function adhkarScreen() {
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار حصن المسلم</div>' +
     '<div class="mhk-adh-search"><input id="adh-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّري على ذكر أو باب…"></div>' +
-    '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + ADH_NOTE + '</p>' +
     '<div id="adh-results" hidden></div>' +
     '<div id="adh-groups">' + body + '</div></div>' + nav('#/') + foot + '</div>';
 }
@@ -1768,7 +1767,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'c765c173d8';
+const BUILD = 'f6bad061ca';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
