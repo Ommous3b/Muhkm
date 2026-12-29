@@ -798,11 +798,11 @@ function wantVerse(s, a) {
   fetch('mushaf/juz-' + (j < 10 ? '0' + j : j) + '.json')
     .then((r) => (r.ok ? r.json() : null))
     .then((o) => {
-      if (!o || !o.pages) return;
+      if (!o || !o.pages) { VLOAD[j] = false; return; }
       mushaf.data[j] = o;
       if (!vTimer) vTimer = setTimeout(() => { vTimer = 0; render(); }, 160);
     })
-    .catch(() => {});
+    .catch(() => { VLOAD[j] = false; });
 }
 function phraseOf(t) { return t.split(/«|»/).filter((x, i) => i % 2).join(' '); }
 /* the word as it is written in this occurrence: the «…» part of the verse text */
@@ -2193,7 +2193,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '2330656ae5';
+const BUILD = 'a7d432b125';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
