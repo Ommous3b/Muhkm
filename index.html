@@ -701,6 +701,7 @@ let seenMap = read(SEEN_KEY, {});
 function qKey(q) {
   if (q.type === 'word') return 'w:' + q.w.id + ':' + q.occ.s + ':' + q.occ.a;
   if (q.type === 'verse') return 'v:' + q.surah + ':' + q.ayah;
+  if (q.type === 'pair') return 'q:' + q.surah + ':' + q.ayah;
   return 'p:' + q.locs[0].s + ':' + q.locs[0].a;
 }
 function seenToday(q) { return seenMap[qKey(q)] === todayKey(); }
@@ -940,7 +941,7 @@ function ayatScreen() {
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات الآيات</div>' +
     '<p class="mhk-meta" style="text-align:center;margin-top:-6px">مجموعة أولى من الآيات اللي تتشابه في ألفاظها وتختلف في كلمة. الكلمة المشتركة معلّمة، والفرق في آخر الآية.</p>' +
-    D.pairs.map((p, i) => '<div class="mhk-pair"><span class="mhk-pair-label">زوج ' + (i + 1) + '</span>' +
+    D.pairs.map((p, i) => '<div class="mhk-pair"><div class="mhk-pair-head"><span class="mhk-pair-label">زوج ' + (i + 1) + '</span>' + hifzBtn('a:' + p.a.s + ':' + p.a.a) + '</div>' +
       '<div class="mhk-pair-ref">' + sname(p.a.s) + ' ' + p.a.a + '</div><div class="mhk-pair-v">' + verseHTML(p.a.t) + '</div>' +
       '<div class="mhk-pair-ref">' + sname(p.b.s) + ' ' + p.b.a + '</div><div class="mhk-pair-v">' + verseHTML(p.b.t) + '</div></div>').join('') +
     '<p class="mhk-meta">الأزواج دي مستخرجة من نص المصحف نفسه، ومش مجموعة كاملة من المتشابهات.</p></div>' + nav('') + foot + '</div>';
@@ -1061,6 +1062,9 @@ function buildPool(juz) {
     const base = [n, n + 1, n - 1, n + 2].filter((v, k, arr) => v >= 2 && arr.indexOf(v) === k);
     pool.push({ type: 'places', text: r.t, locs: r.locs, answer: n, base: base.slice(0, 4), surah: r.locs[0].s, juz: r.locs[0].j });
   });
+  (D.pairQuiz || []).forEach((q) => {
+    pool.push({ type: 'pair', text: q.t, ask: q.ask, answer: q.o[q.k], base: q.o, surah: q.s, ayah: q.a });
+  });
   (D.juzQuiz || []).forEach((g) => {
     if (juz && g.j !== juz) return;
     g.qs.forEach((q, i) => {
@@ -1077,6 +1081,16 @@ function hifzPool() {
     if (p[0] === 'w') {
       const w = D.words.filter(function (x) { return x.id === p[1]; })[0];
       if (w) w.occ.forEach(function (o) { pool.push({ type: 'word', w: w, occ: o, surah: o.s, juz: o.j }); });
+    } else if (p[0] === 'a') {
+      const pr = (D.pairs || []).filter(function (x) { return x.a.s === +p[1] && x.a.a === +p[2]; })[0];
+      if (pr) {
+        const want1 = pr.a.s + ':' + pr.a.a, want2 = pr.b.s + ':' + pr.b.a;
+        (D.pairQuiz || []).forEach(function (q) {
+          if ((q.s + ':' + q.a) === want1 || (q.s + ':' + q.a) === want2) {
+            pool.push({ type: 'pair', text: q.t, ask: q.ask, answer: q.o[q.k], base: q.o, surah: q.s, ayah: q.a });
+          }
+        });
+      }
     } else if (p[0] === 'p') {
       const rep = D.repeated.filter(function (r) { return r.locs[0].s === +p[1] && r.locs[0].a === +p[2]; })[0];
       if (rep) {
@@ -1124,15 +1138,16 @@ function buildQuiz(juz, forcedPool) {
   if (!pool.length) return null;
   const total = Math.min(50, pool.length);
   const byType = (t) => pool.filter((q) => q.type === t);
-  const wordQs = byType('word'), placeQs = byType('places'), verseQs = byType('verse');
+  const wordQs = byType('word'), placeQs = byType('places'), verseQs = byType('verse'), pairQs = byType('pair');
   const spread = !juz;
   const wantPlaces = Math.min(placeQs.length, Math.max(2, Math.round(total * 0.15)));
   const wantVerse = Math.min(verseQs.length, Math.max(0, Math.round(total * 0.35)));
-  let picked = pickType(placeQs, wantPlaces, spread).concat(pickType(verseQs, wantVerse, spread));
+  const wantPair = Math.min(pairQs.length, Math.max(2, Math.round(total * 0.1)));
+  let picked = pickType(placeQs, wantPlaces, spread).concat(pickType(verseQs, wantVerse, spread)).concat(pickType(pairQs, wantPair, spread));
   const wantWords = Math.max(0, total - picked.length);
   picked = picked.concat(pickType(wordQs, wantWords, spread));
   if (picked.length < total) {
-    const rest = shuffle(placeQs.concat(verseQs, wordQs).filter((q) => picked.indexOf(q) < 0));
+    const rest = shuffle(placeQs.concat(verseQs, pairQs, wordQs).filter((q) => picked.indexOf(q) < 0));
     picked = picked.concat(rest.slice(0, total - picked.length));
   }
   const seenKeys = {};
@@ -1144,6 +1159,9 @@ function buildQuiz(juz, forcedPool) {
     }
     if (q.type === 'verse') {
       return { type: 'verse', text: q.text, answer: q.answer, options: shuffle(q.base), surah: q.surah, ayah: q.ayah };
+    }
+    if (q.type === 'pair') {
+      return { type: 'pair', text: q.text, ask: q.ask, answer: q.answer, options: shuffle(q.base), surah: q.surah, ayah: q.ayah };
     }
     /* the answer is the word exactly as it stands in this verse, not a fixed dictionary form */
     const rightForm = occForm(q.occ) || q.w.wf || q.w.word;
@@ -1157,13 +1175,14 @@ function buildQuiz(juz, forcedPool) {
 function quizFromPool(pool) { return buildQuiz(0, pool); }
 
 function rightOf(q) {
-  /* the option she sees is the vocalised word as written in the verse, so the key is the same string */
-  return q.type === 'places' ? String(q.answer) : (q.type === 'verse' ? q.answer : (q.right || occForm(q.occ) || q.w.wf || q.w.word));
+  /* the answer key is always the exact string that is shown as the right option */
+  if (q.type === 'word') return q.right || occForm(q.occ) || q.w.wf || q.w.word;
+  return String(q.answer);
 }
 
 function missedLabel(q) {
   if (q.type === 'word') return sname(q.occ.s) + ' ' + q.occ.a;
-  if (q.type === 'verse') return sname(q.surah) + ' ' + q.ayah;
+  if (q.type === 'verse' || q.type === 'pair') return sname(q.surah) + ' ' + q.ayah;
   return sname(q.locs[0].s) + ' ' + q.locs[0].a;
 }
 
@@ -1231,19 +1250,23 @@ function quizScreen() {
     const q = quiz.qs[quiz.i];
     const isPlaces = q.type === 'places';
     const isVerse = q.type === 'verse';
+    const isPair = q.type === 'pair';
     const parts = isPlaces
       ? verseHTML(q.text)
       : isVerse
         ? '<span class="mhk-verseq">' + esc(q.text) + ' …</span>'
-        : q.occ.t.split(/«|»/).map((p, i) => i % 2
-          ? (quiz.choice ? '<mark class="mhk-hl">' + esc(p) + '</mark>' : '<span class="mhk-blank">؟</span>')
-          : esc(p)).join('');
+        : isPair
+          ? '<span class="mhk-verseq">' + verseHTML(q.text) + '</span>'
+          : q.occ.t.split(/«|»/).map((p, i) => i % 2
+            ? (quiz.choice ? '<mark class="mhk-hl">' + esc(p) + '</mark>' : '<span class="mhk-blank">؟</span>')
+            : esc(p)).join('');
     const right = rightOf(q);
-    const ask = isPlaces ? 'كم موضعاً في القرآن وردت فيه هذه الآية؟' : (isVerse ? 'إيه اللي بيكمّل الآية؟' : '');
+    const ask = isPlaces ? 'كم موضعاً في القرآن وردت فيه هذه الآية؟' : (isVerse ? 'إيه اللي بيكمّل الآية؟' : (isPair ? q.ask : ''));
+    const wideOpts = isVerse || q.options.some((o) => String(o).length > 16);
     body = '<div class="mhk-card"><div class="mhk-progress"><span>سؤال ' + (quiz.i + 1) + ' من ' + quiz.qs.length + '</span><span>صح ' + quiz.score + '</span></div>' +
       '<div class="mhk-bar-track"><div class="mhk-bar-fill" style="width:' + (quiz.i / quiz.qs.length * 100) + '%"></div></div>' +
       (ask ? '<p class="mhk-quiz-ask">' + ask + '</p>' : '') +
-      '<p class="mhk-quiz-q">' + parts + '</p><div class="mhk-options' + (isVerse ? ' mhk-options-wide' : '') + '">' +
+      '<p class="mhk-quiz-q">' + parts + '</p><div class="mhk-options' + (wideOpts ? ' mhk-options-wide' : '') + '">' +
       q.options.map((opt) => {
         const val = String(opt);
         let cls = 'mhk-opt';
@@ -1253,7 +1276,7 @@ function quizScreen() {
       (quiz.choice ? '<p class="mhk-feedback ' + (quiz.choice === right ? 'ok' : 'no') + '">' + (quiz.choice === right ? 'صح، كده تمام.' : 'الصح: ' + (isPlaces ? q.answer + ' مواضع' : '«' + right + '»')) + '</p>' +
         '<p class="mhk-meta">' + (isPlaces
           ? q.locs.map((l) => sname(l.s) + ' ' + l.a).join(' · ')
-          : isVerse ? sname(q.surah) + ' ' + q.ayah
+          : (isVerse || isPair) ? sname(q.surah) + ' ' + q.ayah
             : sname(q.occ.s) + ' ' + q.occ.a) + '</p>' +
         '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-next" style="width:100%">' + (quiz.i + 1 === quiz.qs.length ? 'شوف النتيجة' : 'السؤال التالي') + '</button>' : '') +
       '</div>';
@@ -1470,6 +1493,7 @@ function groupScreen(s, a) {
 function missRecord(q) {
   if (q.type === 'word') return { kind: 'word', key: qKey(q), wordId: q.w.id, s: q.occ.s, a: q.occ.a, label: q.w.word, hint: sname(q.occ.s) + ' ' + q.occ.a };
   if (q.type === 'verse') return { kind: 'verse', key: qKey(q), s: q.surah, a: q.ayah, label: sname(q.surah) + ' ' + q.ayah, hint: 'تكميل آية' };
+  if (q.type === 'pair') return { kind: 'pair', key: qKey(q), s: q.surah, a: q.ayah, label: sname(q.surah) + ' ' + q.ayah, hint: 'متشابهات الآيات' };
   return { kind: 'places', key: qKey(q), s: q.locs[0].s, a: q.locs[0].a, label: sname(q.locs[0].s) + ' ' + q.locs[0].a, hint: 'عدد المواضع' };
 }
 function missKey(r) { return r.kind + ':' + (r.wordId || '') + ':' + r.s + ':' + r.a; }
@@ -2097,10 +2121,10 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'a9cd7ec940';
+const BUILD = 'e47150ff72';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
-const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
+const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
 function applyData(o) {
   if (!o || !Array.isArray(o.words) || !Array.isArray(o.numbers)) return false;
   DATA_FIELDS.forEach((f) => { if (Array.isArray(o[f]) && o[f].length) D[f] = o[f]; });
