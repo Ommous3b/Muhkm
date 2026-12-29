@@ -1,5 +1,5 @@
 /* محكم service worker: opens with no connection, and still fetches new content */
-const CACHE = 'muhkam-shell-11f4d629de';
+const CACHE = 'muhkam-shell-040026c0d4';
 const SHELL = [
   './', './index.html', './data.json', './adhkar.json',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'

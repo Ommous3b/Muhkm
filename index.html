@@ -928,10 +928,12 @@ function quranPagesLabel() {
   if (n <= 10) return n + ' صفحات';
   return n + ' صفحة';
 }
-/* أذكار الورد بتتبع وقت الجهاز: الصباح، ثم المساء، ثم النوم بعد ما يخلص المساء */
+/* أذكار الورد بتتبع وقت الجهاز:
+   ٤ الصبح – ٤ العصر: الصباح · ٤ العصر – ١٠ بالليل: المساء (أو النوم لو المساء خلص) · ١٠ بالليل – ٤ الصبح: النوم */
 function adhDueRow() {
   const h = new Date().getHours();
   if (h >= 4 && h < 16) return { k: 'adh-morning', label: 'أذكار الصباح', to: '#/adhkar/0' };
+  if (h >= 22 || h < 4) return { k: 'adh-sleep', label: 'أذكار النوم', to: '#/adhkar/28' };
   const done = adhToday().done || {};
   const eveningDone = !!done['1'] || readDue().k.indexOf('adh-evening') >= 0;
   return eveningDone
@@ -2319,7 +2321,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '11f4d629de';
+const BUILD = '040026c0d4';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
