@@ -781,9 +781,9 @@ function adhkarCountLabel() {
 }
 function home() {
   const tiles = [
-    ['#/ayat', 'book', 'متشابهات الآيات', 'مقارنة الآيات المتشابهة'],
+    ['#/ayat', 'book', 'متشابهات الآيات', D.pairs.length + ' زوجاً متشابهاً'],
     ['#/mawadi', 'pin', 'متشابهات المواضع', D.repeated.length + ' موضعاً متكرراً'],
-    ['#/words', 'layers', 'متشابهات الكلمات', 'غفور · سميع · عقبيه']
+    ['#/words', 'layers', 'متشابهات الكلمات', D.words.length + ' مدخلاً']
   ];
   const rows = [
     ['#/mushaf', 'book', 'المصحف', 'القرآن كاملاً بالرسم العثماني', ''],
@@ -797,7 +797,7 @@ function home() {
     '<img class="mhk-hero-logo" src="' + LOGO + '" alt="محكم — متشابهات القرآن الكريم">' +
     '</div>' +
     '<div class="mhk-sheet">' +
-    '<p class="mhk-dedication">بفضل الله، ثم بدعم زوجي، خرج هذا العمل للنور. جزاه الله خيراً.<span class="mhk-ded-name">عبدالله ❤</span></p>' +
+    '<p class="mhk-dedication">بفضل الله، ثم بدعم زوجي، خرج هذا العمل للنور.<span class="mhk-ded-name">عبدالله ❤ جزاه الله خيراً</span></p>' +
     dueCard() + '<div class="mhk-sheet-title">مكتبة المتشابهات</div><div class="mhk-tiles">' +
     tiles.map(([to, ic, name, sub]) => '<a class="mhk-tile" href="' + to + '"><span class="mhk-tile-ico">' + icon(ic, 26) + '</span><span class="mhk-tile-name">' + name + '</span><span class="mhk-tile-sub">' + sub + '</span><span class="mhk-tile-go">' + icon('chevron', 13) + '</span></a>').join('') +
     '</div><div class="mhk-rows">' +
@@ -1877,7 +1877,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '3420fe12bd';
+const BUILD = '900e50fd8d';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
