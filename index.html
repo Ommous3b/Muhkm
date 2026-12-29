@@ -589,6 +589,11 @@ body { background: #f4efec; }
     text-align: justify; word-spacing: 0.06em;
 }
 .mhk-mv { border-radius: 4px; }
+.mhk-adh-search { margin: 4px 0 8px; }
+.mhk-adh-search input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .95rem; color: #1d3226; }
+.mhk-adh-search input::placeholder { color: #9a9a86; }
+.mhk-rows-title { margin: 16px 2px 8px; font-size: .86rem; font-weight: 700; color: #2c4636; letter-spacing: .2px; }
+.mhk-rows-title:first-child { margin-top: 6px; }
 .mhk-adh-card { margin: 0 0 10px; }
 .mhk-adh-text { font-family: var(--quran); font-size: 1.05rem; line-height: 2.1; color: #1d3226; }
 .mhk-adh-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(29,50,38,.1); font-size: .78rem; color: #6b6a52; }
@@ -1496,17 +1501,24 @@ function adhkarScreen() {
     body = '<p class="mhk-meta" style="text-align:center;padding:18px 0">' +
       (adhkar.failed ? 'تعذّر تحميل الأذكار. اتأكدي من الاتصال وحاولي تاني.' : 'بتحمّل الأذكار…') + '</p>';
   } else {
-    const rows = adhkar.data.chapters.map((c, i) =>
+    const rowOf = (c, i) =>
       '<a class="mhk-row" href="#/adhkar/' + i + '"><span class="mhk-row-ico">' + icon('bulb', 18) + '</span>' +
       '<span class="mhk-row-text"><span class="mhk-row-name">' + c.n + '</span>' +
       '<span class="mhk-row-sub">' + c.a.length + ' ذكر</span></span>' +
-      '<span class="mhk-row-go">' + icon('chevron', 13) + '</span></a>').join('');
-    body = '<div class="mhk-rows">' + rows + '</div>';
+      '<span class="mhk-row-go">' + icon('chevron', 13) + '</span></a>';
+    const chs = adhkar.data.chapters;
+    const firstIdx = [], restIdx = [];
+    chs.forEach((c, i) => (c.g === 1 ? firstIdx : restIdx).push(i));
+    body = '<div class="mhk-rows">' + firstIdx.map((i) => rowOf(chs[i], i)).join('') + '</div>' +
+      (restIdx.length ? '<div class="mhk-rows-title">بقية الأبواب</div><div class="mhk-rows">' +
+        restIdx.map((i) => rowOf(chs[i], i)).join('') + '</div>' : '');
   }
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار حصن المسلم</div>' +
+    '<div class="mhk-adh-search"><input id="adh-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّري على ذكر أو باب…"></div>' +
     '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + ADH_NOTE + '</p>' +
-    body + '</div>' + nav('#/') + foot + '</div>';
+    '<div id="adh-results" hidden></div>' +
+    '<div id="adh-groups">' + body + '</div></div>' + nav('#/') + foot + '</div>';
 }
 function adhkarChapter(i) {
   loadAdhkar();
@@ -1526,6 +1538,60 @@ function adhkarChapter(i) {
     '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + c.a.length + ' ذكر · النص والتخريج كما في الكتاب</p>' +
     cards + '<p style="text-align:center;margin:14px 0 0"><a class="mhk-btn" href="#/adhkar">رجوع للأبواب</a></p>' +
     '</div>' + nav('#/') + foot + '</div>';
+}
+function adhNorm(t) {
+  return String(t)
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647');
+}
+function adhSnippet(text, q) {
+  const n = adhNorm(text);
+  const i = n.indexOf(q);
+  const src = text;
+  if (i < 0) return src.slice(0, 90);
+  const start = Math.max(0, i - 25);
+  return (start > 0 ? '…' : '') + src.slice(start, i + q.length + 55).trim() + '…';
+}
+function adhMatch(q) {
+  const out = [];
+  adhkar.data.chapters.forEach((c, i) => {
+    if (adhNorm(c.n).indexOf(q) >= 0) {
+      out.push('<a class="mhk-row" href="#/adhkar/' + i + '"><span class="mhk-row-ico">' + icon('bulb', 18) + '</span>' +
+        '<span class="mhk-row-text"><span class="mhk-row-name">' + c.n + '</span>' +
+        '<span class="mhk-row-sub">الباب · ' + c.a.length + ' ذكر</span></span>' +
+        '<span class="mhk-row-go">' + icon('chevron', 13) + '</span></a>');
+      return;
+    }
+    let hits = 0;
+    c.a.forEach((a) => {
+      if (hits >= 3 || out.length >= 60) return;
+      if (adhNorm(a.t).indexOf(q) >= 0) {
+        hits++;
+        out.push('<a class="mhk-row" href="#/adhkar/' + i + '"><span class="mhk-row-ico">' + icon('bulb', 18) + '</span>' +
+          '<span class="mhk-row-text"><span class="mhk-row-name">' + esc(adhSnippet(a.t, q)) + '</span>' +
+          '<span class="mhk-row-sub">في باب ' + c.n + '</span></span>' +
+          '<span class="mhk-row-go">' + icon('chevron', 13) + '</span></a>');
+      }
+    });
+  });
+  return out;
+}
+function adhRunSearch() {
+  const box = document.getElementById('adh-q');
+  const res = document.getElementById('adh-results');
+  const groups = document.getElementById('adh-groups');
+  if (!box || !res || !groups || !adhkar.data) return;
+  let q = adhNorm(box.value.trim());
+  if (q.length < 2) { res.hidden = true; res.innerHTML = ''; groups.hidden = false; return; }
+  let out = adhMatch(q);
+  /* if a word as she remembers it finds nothing, try its shorter stem */
+  while (!out.length && q.length > 4) { q = q.slice(0, q.length - 1); out = adhMatch(q); }
+  groups.hidden = true;
+  res.hidden = false;
+  res.innerHTML = out.length ? '<div class="mhk-rows">' + out.join('') + '</div>'
+    : '<p class="mhk-meta" style="text-align:center;padding:16px 0">مفيش نتيجة. جرّبي كلمة أقصر.</p>';
 }
 /* ---------- router ---------- */
 const app = document.getElementById('app');
@@ -1568,6 +1634,10 @@ function render() {
     const selS = document.getElementById('mushaf-surah'), selJ = document.getElementById('mushaf-juz');
     if (selS) selS.addEventListener('change', function () { mushafSetPage(pageOfAyah(+this.value, 1)); });
     if (selJ) selJ.addEventListener('change', function () { mushafSetPage(pageOfJuz(+this.value)); });
+  }
+  if (p === '/adhkar') {
+    const aq = document.getElementById('adh-q');
+    if (aq) aq.addEventListener('input', adhRunSearch);
   }
   if (p === '/words') {
     const q = document.getElementById('q');
@@ -1698,7 +1768,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '70b6c0e6bc';
+const BUILD = 'c765c173d8';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
