@@ -592,6 +592,7 @@ body { background: #f4efec; }
 .mhk-ded-name { display: block; margin-top: 2px; }
 .mhk-dedication { margin: 2px 2px 10px; text-align: center; font-size: .82rem; line-height: 1.7; color: #4a5a48; }
 .mhk-owner { margin: 14px 0 4px; text-align: center; font-size: .82rem; color: #6b6a52; letter-spacing: .2px; }
+.mhk-stale { background: #f3e6c8; color: #6b5a2a; font-size: .76rem; text-align: center; padding: 7px 12px; line-height: 1.5; }
 .mhk-due { margin-top: 2px; }
 .mhk-due-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(29,50,38,.08); }
 .mhk-due-row:first-of-type { border-top: 0; }
@@ -1691,7 +1692,8 @@ function adhRunSearch() {
 const app = document.getElementById('app');
 function routePath() { return (location.hash || '#/').replace(/^#/, '') || '/'; }
 let lastPath = null;
-function render() {
+function render() { renderInner(); renderStaleBar(); }
+function renderInner() {
   const p = routePath();
   app.setAttribute('data-qsize', qsize);
   if (!profile) {
@@ -1910,7 +1912,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '7311a7b55c';
+const BUILD = 'c72a8b23e1';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
@@ -1920,23 +1922,44 @@ function applyData(o) {
   if (o.updated) D.updated = o.updated;
   return true;
 }
+function renderStaleBar() {
+  const appEl = document.getElementById('app');
+  if (!appEl) return;
+  const old = document.getElementById('stale-bar');
+  if (old) old.remove();
+  if (!staleData) return;
+  const bar = document.createElement('div');
+  bar.id = 'stale-bar';
+  bar.className = 'mhk-stale';
+  bar.textContent = 'بتشوف نسخة محفوظة على الجهاز — النت مش متاح، فالأرقام ممكن تكون قديمة.';
+  appEl.insertBefore(bar, appEl.firstChild);
+}
 function rerenderKeepScroll() {
   const y = window.scrollY;
   render();
   window.scrollTo(0, y);
 }
+const DATA_BUILD_KEY = 'muhkam.databuild.v1';
+let staleData = false;
 const cachedData = read(DATA_KEY, null);
 if (cachedData) applyData(cachedData);
 render();
 if (typeof fetch === 'function') {
-  fetch(DATA_URL, { cache: 'no-cache' })
+  /* the build is part of the URL, so a new deploy can never be answered from an old cache */
+  fetch(DATA_URL + '?v=' + BUILD, { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
     .then((o) => {
-      if (!o) return;
-      if (o.updated && D.updated && o.updated === D.updated) return;
-      if (applyData(o)) { write(DATA_KEY, o); rerenderKeepScroll(); }
+      if (!o) { if (cachedData) { staleData = true; rerenderKeepScroll(); } return; }
+      const sameBuild = read(DATA_BUILD_KEY, '') === BUILD;
+      if (sameBuild && o.updated && D.updated && o.updated === D.updated) return;
+      if (applyData(o)) {
+        write(DATA_KEY, o);
+        write(DATA_BUILD_KEY, BUILD);
+        staleData = false;
+        rerenderKeepScroll();
+      }
     })
-    .catch(() => {});
+    .catch(() => { if (cachedData) { staleData = true; rerenderKeepScroll(); } });
 }
 
 
