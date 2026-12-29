@@ -16,7 +16,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
 html { font-size: calc(16px * var(--fs, 1)); }
-html, body { margin: 0; min-height: 100%; overflow-anchor: none; overflow-x: hidden; overscroll-behavior-y: none; }
+html, body { margin: 0; min-height: 100%; overflow-anchor: none; overflow-x: hidden; }
+/* the scroll lock belongs to the home only, so pull-to-refresh and scrolling stay normal everywhere else */
+html.mhk-lock, html.mhk-lock body { overscroll-behavior-y: none; }
 body { background: #f4efec; }
 
 /* ===== محكم app shell ===== */
@@ -2447,6 +2449,7 @@ function renderInner() {
     if (p !== lastPath) { lastPath = p; routeScroll(); }
     return;
   }
+  document.documentElement.classList.toggle('mhk-lock', p === '/' && !!profile);
   if (p === '/') app.innerHTML = home();
   else if (p === '/words') app.innerHTML = wordsScreen();
   else if (p === '/ayat') app.innerHTML = ayatScreen();
@@ -2749,7 +2752,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '3d47c81a';
+const BUILD = 'a38e42ca';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
@@ -2825,8 +2828,11 @@ if ('serviceWorker' in navigator) {
 
 /* one online open is enough: if the published build is newer than this copy,
    refresh the worker and reload once, so nobody stays on an old cached page */
-(function checkBuild() {
+var buildCheckedAt = 0;
+function checkBuild(force) {
   if (typeof fetch !== 'function') return;
+  if (!force && Date.now() - buildCheckedAt < 60000) return;
+  buildCheckedAt = Date.now();
   fetch('./version.json', { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (o) {
@@ -2843,7 +2849,11 @@ if ('serviceWorker' in navigator) {
       }
     })
     .catch(function () {});
-})();
+}
+checkBuild(true);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBuild(false); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) checkBuild(true); });
+window.addEventListener('focus', function () { checkBuild(false); });
 </script>
 </body>
 </html>
