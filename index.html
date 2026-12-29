@@ -800,7 +800,7 @@ function home() {
     '<img class="mhk-hero-logo" src="' + LOGO + '" alt="محكم — متشابهات القرآن الكريم">' +
     '</div>' +
     '<div class="mhk-sheet">' +
-    '<p class="mhk-dedication">بفضل الله، ثم بدعم زوجي، خرج هذا العمل للنور.<span class="mhk-ded-name">عبدالله ❤ جزاه الله خيراً</span></p>' +
+    '<p class="mhk-dedication">بفضل الله، ثم بدعم زوجي، خرج هذا العمل للنور.<span class="mhk-ded-name">عبدالله ❤ جزاه الله خيراً</span><span class="mhk-ded-name">ولوالديّ</span></p>' +
     dueCard() + '<div class="mhk-sheet-title">مكتبة المتشابهات</div><div class="mhk-tiles">' +
     tiles.map(([to, ic, name, sub]) => '<a class="mhk-tile" href="' + to + '"><span class="mhk-tile-ico">' + icon(ic, 26) + '</span><span class="mhk-tile-name">' + name + '</span><span class="mhk-tile-sub">' + sub + '</span><span class="mhk-tile-go">' + icon('chevron', 13) + '</span></a>').join('') +
     '</div><div class="mhk-rows">' +
@@ -1913,7 +1913,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'ca4db7a9b7';
+const BUILD = '4a2b586de7';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
