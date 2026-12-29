@@ -1271,12 +1271,12 @@ function mawadiList(q) {
   const out = [];
   D.repeated.forEach((r, i) => { if (!toks.length || qHit(N[i], toks)) out.push(mawRow(r)); });
   if (!out.length) return emptySearch;
-  const more = (!toks.length && (shown['mawadi'] || 12) < D.repeated.length)
+  const more = (!toks.length && (shown['mawadi'] || 17) < D.repeated.length)
     ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '';
   return out.join('') + more;
 }
 function mawadiScreen() {
-  const n = shown['mawadi'] || 12;
+  const n = shown['mawadi'] || 17;
   const rows = D.repeated.slice(0, n).map(mawRow).join('');
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات المواضع</div>' +
@@ -2563,7 +2563,7 @@ document.addEventListener('click', (e) => {
     render();
   } else if (act === 'more') {
     const id = el.getAttribute('data-id');
-    shown[id] = (shown[id] || (id === 'mawadi' ? 12 : 15)) + (id === 'mawadi' ? 12 : 30);
+    shown[id] = (shown[id] || (id === 'mawadi' ? 17 : 15)) + (id === 'mawadi' ? 15 : 30);
     render();
   } else if (act === 'mushaf-prev') { mushafSetPage((mushaf.page || 1) - 1); window.scrollTo(0, 0); }
   else if (act === 'mushaf-next') { mushafSetPage((mushaf.page || 1) + 1); window.scrollTo(0, 0); }
@@ -2752,7 +2752,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'c646e27f';
+const BUILD = 'f0cd8511';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
