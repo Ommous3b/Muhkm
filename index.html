@@ -589,6 +589,11 @@ body { background: #f4efec; }
     text-align: justify; word-spacing: 0.06em;
 }
 .mhk-mv { border-radius: 4px; }
+.mhk-due { margin-top: 2px; }
+.mhk-due-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(29,50,38,.08); }
+.mhk-due-row:first-of-type { border-top: 0; }
+.mhk-due-link { flex: 1; color: #1d3226; font-weight: 600; text-decoration: none; }
+.mhk-due-done { border: 1px solid rgba(29,50,38,.2); background: #fffdf7; color: #2c4636; border-radius: 999px; padding: 5px 14px; font-family: inherit; font-size: .8rem; }
 .mhk-adh-search { margin: 4px 0 8px; }
 .mhk-adh-search input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .95rem; color: #1d3226; }
 .mhk-adh-search input::placeholder { color: #9a9a86; }
@@ -717,6 +722,54 @@ function occRow(o, keyPrefix) {
 }
 
 /* ---------- screens ---------- */
+function readDue() {
+  const v = read('muhkam.due.v1', null);
+  return v && v.d === todayKey() ? v : { d: todayKey(), k: [] };
+}
+function dueItems() {
+  const h = new Date().getHours();
+  const list = [];
+  if (h >= 4 && h < 11) list.push({ k: 'morning', label: 'أذكار الصباح', to: '#/adhkar/0' });
+  if (h >= 15 && h < 19) list.push({ k: 'evening', label: 'أذكار المساء', to: '#/adhkar/1' });
+  if (h >= 20 || h < 4) list.push({ k: 'sleep', label: 'أذكار النوم', to: '#/adhkar/28' });
+  list.push({ k: 'quiz', label: 'اختبار الحفظ', to: '#/quiz' });
+  const due = readDue();
+  return list.filter((x) => due.k.indexOf(x.k) < 0);
+}
+function dueCard() {
+  const items = dueItems();
+  if (!items.length) {
+    return '<div class="mhk-card mhk-due"><div class="mhk-card-title">المستحق النهاردة</div>' +
+      '<p class="mhk-meta">خلصتي كل حاجة. تمام.</p></div>';
+  }
+  return '<div class="mhk-card mhk-due"><div class="mhk-card-title">المستحق النهاردة</div>' +
+    items.map((x) => '<div class="mhk-due-row"><a class="mhk-due-link" href="' + x.to + '">' + x.label + '</a>' +
+      '<button type="button" class="mhk-due-done" data-act="due-done" data-k="' + x.k + '">تم</button></div>').join('') +
+    '</div>';
+}
+function maybeNotify() {
+  try {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (sessionStorage.getItem('mhk-notified') === todayKey()) return;
+    const items = dueItems().filter((x) => x.k !== 'quiz');
+    if (!items.length) return;
+    sessionStorage.setItem('mhk-notified', todayKey());
+    new Notification('محكم', { body: 'عليكِ: ' + items.map((x) => x.label).join(' · ') });
+  } catch (e) {}
+}
+function notifCard() {
+  const supported = typeof Notification !== 'undefined';
+  const perm = supported ? Notification.permission : 'unsupported';
+  const state = perm === 'granted' ? 'التنبيه مفعّل دلوقتي.'
+    : perm === 'denied' ? 'التنبيه مرفوض من إعدادات المتصفح. تقدري تسمحي بيه من هناك.'
+    : perm === 'unsupported' ? 'المتصفح ده مش بيدعم التنبيه.'
+    : '';
+  return '<div class="mhk-card"><div class="mhk-card-title">تنبيه الأذكار</div>' +
+    '<p class="mhk-meta">التنبيه بيشتغل والتطبيق مفتوح بس. لو قفلتي التطبيق أو الموبايل نام، مش هيوصلك حاجة — ده مش منبّه موبايل. اللي مضمون إنك لما تفتحي التطبيق تلاقي اللي عليكِ في الرئيسية.</p>' +
+    '<button type="button" class="mhk-btn' + (perm === 'granted' ? '' : ' mhk-btn-gold') + '" style="width:100%" data-act="notif">' +
+    (perm === 'granted' ? 'التنبيه مفعّل' : 'فعّلي تنبيه الأذكار') + '</button>' +
+    (state ? '<p class="mhk-meta" style="margin-top:8px;text-align:center">' + state + '</p>' : '') + '</div>';
+}
 function home() {
   const tiles = [
     ['#/ayat', 'book', 'متشابهات الآيات', 'مقارنة الآيات المتشابهة'],
@@ -734,7 +787,7 @@ function home() {
   return '<div class="mhk-screen"><div class="mhk-hero">' + bar(null) +
     '<img class="mhk-hero-logo" src="' + LOGO + '" alt="محكم — متشابهات القرآن الكريم">' +
     '</div>' +
-    '<div class="mhk-sheet"><div class="mhk-sheet-title">مكتبة المتشابهات</div><div class="mhk-tiles">' +
+    '<div class="mhk-sheet">' + dueCard() + '<div class="mhk-sheet-title">مكتبة المتشابهات</div><div class="mhk-tiles">' +
     tiles.map(([to, ic, name, sub]) => '<a class="mhk-tile" href="' + to + '"><span class="mhk-tile-ico">' + icon(ic, 26) + '</span><span class="mhk-tile-name">' + name + '</span><span class="mhk-tile-sub">' + sub + '</span><span class="mhk-tile-go">' + icon('chevron', 13) + '</span></a>').join('') +
     '</div><div class="mhk-rows">' +
     rows.map(([to, ic, name, sub, count]) => '<a class="mhk-row" href="' + to + '"><span class="mhk-row-ico">' + icon(ic, 19) + '</span><span class="mhk-row-text"><span class="mhk-row-name">' + name + '</span><span class="mhk-row-sub">' + sub + '</span></span>' + (count ? '<span class="mhk-row-count">' + count + '</span>' : '') + '<span class="mhk-row-go">' + icon('chevron', 17) + '</span></a>').join('') +
@@ -1094,6 +1147,7 @@ function settingsScreen() {
   const sizes = [['sm', 'صغير'], ['md', 'متوسط'], ['lg', 'كبير']];
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">الإعدادات</div>' +
+    notifCard() +
     '<div class="mhk-card"><div class="mhk-card-title">حجم خط الآيات</div><div class="mhk-sizes">' +
     sizes.map(([k, label]) => '<button type="button" class="mhk-size' + (qsize === k ? ' is-on' : '') + '" data-act="size" data-v="' + k + '">' + label + '</button>').join('') + '</div></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.<br>الأذكار: نصها وتخريجها من حصن المسلم للقحطاني، وكل ذكر تحته تخريجه. والذكر اللي ما اتأكدش لفظه من نسختين مش موجود.</p></div>' +
@@ -1216,7 +1270,11 @@ function planSetup() {
   const mins = plan ? plan.minutes : 30;
   const jb = [30, 20, 15, 10, 5, 2].map((n) => '<button type="button" class="mhk-size' + (juz === n ? ' is-on' : '') + '" data-act="plan-pick" data-kind="j" data-v="' + n + '">' + (n === 30 ? 'كل القرآن' : n + ' جزء') + '</button>').join('');
   const mb = [15, 30, 45, 60, 90].map((n) => '<button type="button" class="mhk-size' + (mins === n ? ' is-on' : '') + '" data-act="plan-pick" data-kind="m" data-v="' + n + '">' + n + ' دقيقة</button>').join('');
-  return '<div class="mhk-card"><div class="mhk-card-title">إيه اللي حفظته؟</div><div class="mhk-sizes mhk-sizes-6">' + jb + '</div></div>' +
+  const LEVELS = [['مبتدئ', 2, 15], ['متوسط', 10, 30], ['متقدم', 30, 60]];
+  const lv = LEVELS.map(([n, j, m2]) => '<button type="button" class="mhk-size' + (juz === j && mins === m2 ? ' is-on' : '') + '" data-act="plan-level" data-j="' + j + '" data-m="' + m2 + '">' + n + '</button>').join('');
+  return '<div class="mhk-card"><div class="mhk-card-title">اختاري مستواك</div><div class="mhk-sizes">' + lv + '</div>' +
+    '<p class="mhk-meta">اختصار بس — الأرقام اللي تحت تقدري تغيّريها براحتك.</p></div>' +
+    '<div class="mhk-card"><div class="mhk-card-title">إيه اللي حفظته؟</div><div class="mhk-sizes mhk-sizes-6">' + jb + '</div></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">كام دقيقة في اليوم؟</div><div class="mhk-sizes mhk-sizes-6">' + mb + '</div></div>' +
     '<button type="button" class="mhk-btn mhk-btn-gold" style="width:100%" data-act="plan-start">ابدأ الخطة</button>';
 }
@@ -1239,7 +1297,7 @@ function planRows(pages, plan, kind) {
 
 function planScreen() {
   const plan = readPlan();
-  if (!plan) {
+  if (!plan || !plan.start) {
     return '<div class="mhk-screen">' + heroSmall('/') + '<div class="mhk-sheet"><div class="mhk-sheet-title">خطة الحفظ</div>' +
       '<p class="mhk-meta" style="text-align:center;margin-top:-6px">الخطة بتتظبط على قدّ اللي حفظته والوقت اللي عندك، وبتتقسم لجديد ومراجعة.</p>' +
       planSetup() + '</div>' + nav('#/plan') + foot + '</div>';
@@ -1512,7 +1570,6 @@ function loadAdhkar() {
     .then((o) => { adhkar.loading = false; if (!o) { adhkar.failed = true; } else { adhkar.data = o; } render(); })
     .catch(() => { adhkar.loading = false; adhkar.failed = true; render(); });
 }
-const ADH_NOTE = 'النص والتخريج كما في كتاب حصن المسلم للقحطاني. الذكر اللي ما اتأكدش لفظه من نسختين اتحطش هنا.';
 function adhkarScreen() {
   loadAdhkar();
   let body;
@@ -1653,6 +1710,7 @@ function render() {
     if (selS) selS.addEventListener('change', function () { mushafSetPage(pageOfAyah(+this.value, 1)); });
     if (selJ) selJ.addEventListener('change', function () { mushafSetPage(pageOfJuz(+this.value)); });
   }
+  if (p === '/') maybeNotify();
   if (p === '/mushaf' || /^\/mushaf\/\d+$/.test(p)) {
     const card = document.getElementById('mushaf-card');
     if (card && !card.__sw) {
@@ -1739,6 +1797,19 @@ document.addEventListener('click', (e) => {
     qsize = el.getAttribute('data-v');
     write('muhkam.qsize.v1', qsize);
     render();
+  } else if (act === 'due-done') {
+    const d = readDue();
+    if (d.k.indexOf(el.getAttribute('data-k')) < 0) d.k.push(el.getAttribute('data-k'));
+    write('muhkam.due.v1', d);
+    render();
+  } else if (act === 'notif') {
+    if (typeof Notification === 'undefined') return;
+    Notification.requestPermission().then(function () { render(); });
+  } else if (act === 'plan-level') {
+    const cur = readPlan() || { memorisedJuz: 30, minutes: 30 };
+    cur.memorisedJuz = parseInt(el.getAttribute('data-j'), 10);
+    cur.minutes = parseInt(el.getAttribute('data-m'), 10);
+    writePlan(cur); render();
   } else if (act === 'plan-pick') {
     const cur = readPlan() || { memorisedJuz: 30, minutes: 30 };
     const v = parseInt(el.getAttribute('data-v'), 10);
@@ -1794,7 +1865,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '9fe8174fcf';
+const BUILD = '6e15d28c43';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
