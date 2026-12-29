@@ -781,7 +781,7 @@ function markPhrase(ayah, phrase) {
   const st = A.map[i], en = A.map[i + P.out.length - 1] + 1;
   return esc(ayah.slice(0, st)) + '<mark class="mhk-hl">' + esc(ayah.slice(st, en)) + '</mark>' + esc(ayah.slice(en));
 }
-function juzOfAyah(s, a) { return juzOfPage(pageOf(s, a)); }
+function juzOfAyah(s, a) { return juzOf(s, a); }
 function verseText(s, a) {
   const d = mushaf.data[juzOfAyah(s, a)];
   if (!d || !d.pages) return '';
@@ -2193,7 +2193,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'a7d432b125';
+const BUILD = '48d98d2d48';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
