@@ -639,6 +639,7 @@ body { background: #f4efec; }
 /* ---- عدّاد التسبيح ---- */
 .mhk-encourage-end { text-align: center; margin: 18px 0 0; font-size: 1rem; animation: mhkFade .5s ease both; }
 @keyframes mhkFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.mhk-juz.is-off { opacity: .42; }
 .mhk-tas-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 14px; }
 .mhk-tas-chip {
     border: 1px solid rgba(29,50,38,.18); background: #fffdf7; color: #2c4636;
@@ -682,6 +683,24 @@ let openNums = new Set();
 let shown = {};
 let quiz = null;
 const THANKS = ['أحسنت', 'بارك الله فيك', 'تقبّل الله', 'ربنا يبارك فيك', 'جزاك الله خيراً'];
+
+/* ---------- what she has already met today ----------
+   A question she has seen does not come back the same day: it returns tomorrow.
+   Her mistakes stay recorded in «أكثر ما أخطأت فيه», which is the list of what is due. */
+const SEEN_KEY = 'muhkam.seen.v1';
+let seenMap = read(SEEN_KEY, {});
+function qKey(q) {
+  if (q.type === 'word') return 'w:' + q.w.id + ':' + q.occ.s + ':' + q.occ.a;
+  if (q.type === 'verse') return 'v:' + q.surah + ':' + q.ayah;
+  return 'p:' + q.locs[0].s + ':' + q.locs[0].a;
+}
+function seenToday(q) { return seenMap[qKey(q)] === todayKey(); }
+function markSeen(q) {
+  const t = todayKey();
+  Object.keys(seenMap).forEach(function (k) { if (seenMap[k] !== t) delete seenMap[k]; });
+  seenMap[qKey(q)] = t;
+  write(SEEN_KEY, seenMap);
+}
 let tasbih = read('muhkam.tasbih.v1', null) || { k: 0, n: {} };
 const TASBIH_LIST = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَّهِ', 'اللَّهُ أَكْبَرُ', 'لَا إِلَهَ إِلَّا اللَّهُ', 'أَسْتَغْفِرُ اللَّهَ', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ'];
 
@@ -1031,7 +1050,7 @@ function buildPool(juz) {
       pool.push({ type: 'verse', text: q.t, answer: q.o[q.k], base: q.o, surah: q.s, juz: g.j, ayah: q.a });
     });
   });
-  return pool;
+  return pool.filter(function (q) { return !seenToday(q); });
 }
 
 function juzCounts() {
@@ -1066,6 +1085,7 @@ function pickType(list, n, spread) {
 
 function buildQuiz(juz, forcedPool) {
   const pool = forcedPool || buildPool(juz);
+  if (!pool.length) return null;
   const total = Math.min(50, pool.length);
   const byType = (t) => pool.filter((q) => q.type === t);
   const wordQs = byType('word'), placeQs = byType('places'), verseQs = byType('verse');
@@ -1079,7 +1099,9 @@ function buildQuiz(juz, forcedPool) {
     const rest = shuffle(placeQs.concat(verseQs, wordQs).filter((q) => picked.indexOf(q) < 0));
     picked = picked.concat(rest.slice(0, total - picked.length));
   }
-  const qs = shuffle(picked).map((q) => {
+  const seenKeys = {};
+  const unique = picked.filter(function (q) { const k = qKey(q); if (seenKeys[k]) return false; seenKeys[k] = 1; return true; });
+  const qs = shuffle(unique).map((q) => {
     if (q.type === 'places') {
       const opts = shuffle(q.base.concat([q.answer].filter((v) => q.base.indexOf(v) < 0)));
       return { type: 'places', text: q.text, locs: q.locs, answer: q.answer, options: opts, surah: q.surah };
@@ -1130,13 +1152,17 @@ function quizIntro() {
     return '<div class="mhk-card" style="text-align:center"><p class="mhk-gloss">بنجهّز أسئلة الاختبار…</p><p class="mhk-meta">لحظة واحدة وتبقى جاهزة.</p></div>';
   }
   const total = buildPool(null).length;
+  if (!total) {
+    return '<div class="mhk-card" style="text-align:center"><p class="mhk-gloss">خلصت أسئلة النهاردة.</p>' +
+      '<p class="mhk-meta">كل سؤال بتشوفه ما بيرجعش تاني نفس اليوم. اللي ردت عليه هيرجع بكرة إن شاء الله، واللي غلطت فيه موجود في «أكثر ما أخطأت فيه».</p></div>' + missCard();
+  }
   const counts = juzCounts();
   const cells = [];
   for (let n = 1; n <= 30; n++) {
-    cells.push('<button type="button" class="mhk-juz" data-act="quiz-start" data-j="' + n + '"><b>' + n + '</b><span>' + counts[n] + '</span></button>');
+    cells.push('<button type="button" class="mhk-juz' + (counts[n] ? '' : ' is-off') + '" data-act="quiz-start" data-j="' + n + '"' + (counts[n] ? '' : ' disabled') + '><b>' + n + '</b><span>' + counts[n] + '</span></button>');
   }
   return '<div class="mhk-card" style="text-align:center"><p class="mhk-gloss">اختبار كامل من المصحف كله، أو اختبار في جزء واحد تختاره. 50 سؤالاً في الدورة، ومفيش سؤال بيتكرر فيها.</p>' +
-    '<p class="mhk-meta">الأسئلة الممكنة في المصحف كله: ' + total + ' سؤالاً.</p>' +
+    '<p class="mhk-meta">الأسئلة المتاحة النهاردة في المصحف كله: ' + total + ' سؤالاً. والسؤال اللي شفته ما بيرجعش تاني نفس اليوم.</p>' +
     '<button type="button" class="mhk-btn mhk-btn-gold" data-act="quiz-start" data-j="0" style="width:100%">ابدأ اختبار كامل</button></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">اختبار جزء</div>' +
     '<p class="mhk-meta" style="margin-top:-4px">اختر الجزء، والرقم الصغير هو عدد الأسئلة المتاحة فيه.</p>' +
@@ -1405,16 +1431,17 @@ function groupScreen(s, a) {
 
 /* what she keeps getting wrong in the quiz */
 function missRecord(q) {
-  if (q.type === 'word') return { kind: 'word', wordId: q.w.id, s: q.occ.s, a: q.occ.a, label: q.w.word, hint: sname(q.occ.s) + ' ' + q.occ.a };
-  if (q.type === 'verse') return { kind: 'verse', s: q.surah, a: q.ayah, label: sname(q.surah) + ' ' + q.ayah, hint: 'تكميل آية' };
-  return { kind: 'places', s: q.locs[0].s, a: q.locs[0].a, label: sname(q.locs[0].s) + ' ' + q.locs[0].a, hint: 'عدد المواضع' };
+  if (q.type === 'word') return { kind: 'word', key: qKey(q), wordId: q.w.id, s: q.occ.s, a: q.occ.a, label: q.w.word, hint: sname(q.occ.s) + ' ' + q.occ.a };
+  if (q.type === 'verse') return { kind: 'verse', key: qKey(q), s: q.surah, a: q.ayah, label: sname(q.surah) + ' ' + q.ayah, hint: 'تكميل آية' };
+  return { kind: 'places', key: qKey(q), s: q.locs[0].s, a: q.locs[0].a, label: sname(q.locs[0].s) + ' ' + q.locs[0].a, hint: 'عدد المواضع' };
 }
 function missKey(r) { return r.kind + ':' + (r.wordId || '') + ':' + r.s + ':' + r.a; }
 function noteMiss(q) {
   const r = missRecord(q);
   const all = readMiss();
   const k = missKey(r);
-  const cur = all[k] || { label: r.label, hint: r.hint, kind: r.kind, wordId: r.wordId || '', s: r.s, a: r.a, n: 0, last: '' };
+  const cur = all[k] || { label: r.label, hint: r.hint, kind: r.kind, key: r.key || '', wordId: r.wordId || '', s: r.s, a: r.a, n: 0, last: '' };
+  if (!cur.key && r.key) cur.key = r.key;
   cur.n += 1;
   cur.last = todayKey();
   all[k] = cur;
@@ -1424,8 +1451,12 @@ function missList() {
   const all = readMiss();
   return Object.keys(all).map((k) => all[k]).sort((x, y) => (y.n - x.n) || (y.last < x.last ? -1 : 1));
 }
+function dueMisses() {
+  const t = todayKey();
+  return missList().filter(function (r) { return !r.key || seenMap[r.key] !== t; });
+}
 function reviewQuiz() {
-  const list = missList();
+  const list = dueMisses();
   if (!list.length) return null;
   const pool = [];
   list.forEach((r) => {
@@ -1467,7 +1498,9 @@ function mistakesScreen() {
         (repeats.length ? '<p class="mhk-meta" style="text-align:center;margin:0 0 4px">اللي بيتكرر عندك</p>' : '') +
         '<div class="mhk-card">' + rows + '</div>' +
         (rest ? '<p class="mhk-meta">وفيه ' + rest + ' كمان غلطت فيهم مرة واحدة.</p>' : '') +
-        '<button type="button" class="mhk-btn mhk-btn-gold" style="width:100%" data-act="quiz-miss">راجع اللي غلطت فيه (' + Math.min(50, list.length) + ')</button>'
+        (dueMisses().length
+          ? '<button type="button" class="mhk-btn mhk-btn-gold" style="width:100%" data-act="quiz-miss">راجع اللي غلطت فيه (' + Math.min(50, dueMisses().length) + ')</button>'
+          : '<p class="mhk-meta" style="text-align:center">مفيش حاجة مستحقة دلوقتي — كل اللي غلطت فيه هيرجع تاني بكرة إن شاء الله.</p>')
       : '<div class="mhk-empty"><div class="mhk-empty-ico">' + icon('quiz', 34) + '</div>لسه مفيش حاجة متسجلة.<br>اعمل اختبار، وكل غلطة بتتسجل هنا وتظهر تاني.</div>' +
         '<a class="mhk-btn mhk-btn-gold" href="#/quiz" style="display:block;text-align:center">افتح الاختبار</a>') +
     '<div class="mhk-tip"><span class="mhk-tip-ico">' + icon('bulb', 22) + '</span><span><span class="mhk-tip-text">ده سجل على الجهاز بس، وبيتجمّع من الاختبارات اللي عملتها. لو غيّرت الموبايل يبدأ من الأول.</span></span></div>' +
@@ -2005,7 +2038,8 @@ document.addEventListener('click', (e) => {
       const cur = quiz.qs[quiz.i];
       const right = rightOf(cur);
       if (quiz.choice === right) quiz.score++;
-      else { quiz.missed.push({ label: missedLabel(cur), hint: cur.type === 'word' ? (cur.w.wf || cur.w.word) : '' }); noteMiss(cur); }
+      else { quiz.missed.push({ label: missedLabel(cur), hint: cur.type === 'word' ? (cur.right || cur.w.wf || cur.w.word) : '' }); noteMiss(cur); }
+      markSeen(cur);
       render();
     }
   } else if (act === 'quiz-next') {
@@ -2016,7 +2050,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'b8cc7f3d16';
+const BUILD = 'f188b4ebaa';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
