@@ -916,7 +916,7 @@ function readDue() {
   return v && v.d === todayKey() ? v : { d: todayKey(), k: [] };
 }
 /* the daily Quran portion is a setting, not a constant: one place to change it */
-const QURAN_PAGES_DEFAULT = 4;
+const QURAN_PAGES_DEFAULT = 2;
 function quranPages() {
   const v = parseInt(read('muhkam.quranpages.v1', QURAN_PAGES_DEFAULT), 10);
   return v >= 1 && v <= 20 ? v : QURAN_PAGES_DEFAULT;
@@ -932,21 +932,17 @@ function dueItems() {
   const h = new Date().getHours();
   const list = [];
   list.push({ k: 'quran', label: 'ورد القرآن · ' + quranPagesLabel(), to: '#/mushaf' });
-  list.push({ k: 'prayers', label: 'الصلوات الخمس', to: '' });
-  if (h >= 4 && h < 11) list.push({ k: 'morning', label: 'أذكار الصباح', to: '#/adhkar/0' });
-  if (h >= 15 && h < 19) list.push({ k: 'evening', label: 'أذكار المساء', to: '#/adhkar/1' });
-  if (h >= 20 || h < 4) list.push({ k: 'sleep', label: 'أذكار النوم', to: '#/adhkar/28' });
-  list.push({ k: 'quiz', label: 'اختبار الحفظ', to: '#/quiz' });
+  list.push({ k: 'sleep', label: 'أذكار النوم', to: '#/adhkar/28' });
   const due = readDue();
   return list.filter((x) => due.k.indexOf(x.k) < 0);
 }
 function dueCard() {
   const items = dueItems();
   if (!items.length) {
-    return '<div class="mhk-card mhk-due"><div class="mhk-card-title">ورد النهاردة</div>' +
+    return '<div class="mhk-card mhk-due"><div class="mhk-card-title">الورد اليومي</div>' +
       '<p class="mhk-meta">خلصتي كل حاجة. تمام.</p></div>';
   }
-  return '<div class="mhk-card mhk-due"><div class="mhk-card-title">ورد النهاردة</div>' +
+  return '<div class="mhk-card mhk-due"><div class="mhk-card-title">الورد اليومي</div>' +
     items.map((x) => '<div class="mhk-due-row">' +
       (x.to ? '<a class="mhk-due-link" href="' + x.to + '">' + x.label + '</a>' : '<span class="mhk-due-link">' + x.label + '</span>') +
       '<button type="button" class="mhk-due-done" data-act="due-done" data-k="' + x.k + '">تم</button></div>').join('') +
@@ -1559,7 +1555,7 @@ function planScreen() {
   const pct = uniq.length ? Math.round((done.filter((p) => uniq.indexOf(p) >= 0).length / uniq.length) * 100) : 0;
   const dueShown = t.due.slice(0, 8);
   return '<div class="mhk-screen">' + heroSmall('/') + '<div class="mhk-sheet"><div class="mhk-sheet-title">خطة الحفظ</div>' +
-    '<div class="mhk-card"><div class="mhk-progress"><span>ورد النهاردة</span><span>' + done.filter((p) => uniq.indexOf(p) >= 0).length + ' من ' + uniq.length + '</span></div>' +
+    '<div class="mhk-card"><div class="mhk-progress"><span>الورد اليومي</span><span>' + done.filter((p) => uniq.indexOf(p) >= 0).length + ' من ' + uniq.length + '</span></div>' +
     '<div class="mhk-bar-track"><div class="mhk-bar-fill" style="width:' + pct + '%"></div></div>' +
     '<p class="mhk-meta">' + (plan.memorisedJuz >= 30 ? 'مراجعة كاملة' : 'جديد ' + t.newPerDay + ' صفحة + مراجعة') + ' · دورة ' + t.cycleDays + ' يوم · ' + plan.minutes + ' دقيقة في اليوم</p></div>' +
     (t.newPages.length ? '<div class="mhk-card"><div class="mhk-card-title">جديد النهاردة</div>' + planRows(t.newPages, plan) + '</div>' : '') +
@@ -2301,7 +2297,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '44aa9b2b9e';
+const BUILD = 'b1ef2cbd3d';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
