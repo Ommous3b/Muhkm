@@ -631,6 +631,9 @@ body { background: #f4efec; }
 .mhk-due-done.is-thanks.is-fading, .mhk-adh-count.is-thanks.is-fading { opacity: 0; }
 .mhk-due-done { border: 1px solid rgba(29,50,38,.2); background: #fffdf7; color: #2c4636; border-radius: 999px; padding: 5px 14px; font-family: inherit; font-size: .8rem; }
 .mhk-adh-search { margin: 4px 0 8px; }
+.mhk-search { margin: 2px 0 10px; }
+.mhk-search input { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .9rem; color: #1d3226; }
+.mhk-search input::placeholder { color: #9a9a86; }
 .mhk-adh-search input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(29,50,38,.18); background: #fffdf7; font-family: inherit; font-size: .95rem; color: #1d3226; }
 .mhk-adh-search input::placeholder { color: #9a9a86; }
 .mhk-rows-title { margin: 16px 2px 8px; font-size: .86rem; font-weight: 700; color: #2c4636; letter-spacing: .2px; }
@@ -936,7 +939,7 @@ function bar(back) {
 }
 const homeBtn = '<a class="mhk-iconbtn" href="#/" aria-label="الرئيسية">' + icon('home') + '</a>';
 function nav(active) {
-  const items = [['#/', 'home', 'الرئيسية'], ['#/words', 'layers', 'الكلمات'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/mushaf', 'book', 'المصحف'], ['#/settings', 'gear', 'الإعدادات']];
+  const items = [['#/', 'home', 'الرئيسية'], ['#/adhkar', 'bulb', 'الأذكار'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/mushaf', 'book', 'المصحف'], ['#/settings', 'gear', 'الإعدادات']];
   return '<nav class="mhk-nav" aria-label="أقسام التطبيق">' + items.map(([to, ic, label]) =>
     '<a href="' + to + '"' + (to === active ? ' aria-current="page"' : '') + '>' + icon(ic, 19) + label + '</a>').join('') + '</nav>';
 }
@@ -1121,25 +1124,70 @@ function wordScreen(id) {
     '</div>' + nav('') + foot + '</div>';
 }
 
+/* ---------- بحث في نص القرآن: تطبيع الحركات وصور الألف ---------- */
+function normQ(t) {
+  return String(t == null ? '' : t)
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0621/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function qTokens(q) { const n = normQ(q); return n ? n.split(' ').filter(Boolean) : []; }
+function qHit(hay, toks) { return toks.every((t) => hay.indexOf(t) >= 0); }
+const emptySearch = '<div class="mhk-empty"><div class="mhk-empty-ico">' + icon('search', 34) + '</div>مفيش نتائج</div>';
+let PAIR_N = null, MAW_N = null;
+function pairNorm() { if (!PAIR_N) PAIR_N = D.pairs.map((p) => normQ((p.a && p.a.t ? p.a.t : '') + ' ' + (p.b && p.b.t ? p.b.t : ''))); return PAIR_N; }
+function mawNorm() { if (!MAW_N) MAW_N = D.repeated.map((r) => normQ(r.t)); return MAW_N; }
+function pairRow(p, i) {
+  return '<div class="mhk-pair"><div class="mhk-pair-head"><span class="mhk-pair-label">زوج ' + (i + 1) + '</span>' + hifzBtn('a:' + p.a.s + ':' + p.a.a) + '</div>' +
+    '<div class="mhk-pair-ref">' + sname(p.a.s) + ' ' + p.a.a + '</div><div class="mhk-pair-v">' + verseHTML(p.a.t) + '</div>' +
+    '<div class="mhk-pair-ref">' + sname(p.b.s) + ' ' + p.b.a + '</div><div class="mhk-pair-v">' + verseHTML(p.b.t) + '</div></div>';
+}
+function ayatList(q) {
+  const toks = qTokens(q);
+  const N = pairNorm();
+  const out = [];
+  D.pairs.forEach((p, i) => { if (!toks.length || qHit(N[i], toks)) out.push(pairRow(p, i)); });
+  return out.length ? out.join('') : emptySearch;
+}
 function ayatScreen() {
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات الآيات</div>' +
-    D.pairs.map((p, i) => '<div class="mhk-pair"><div class="mhk-pair-head"><span class="mhk-pair-label">زوج ' + (i + 1) + '</span>' + hifzBtn('a:' + p.a.s + ':' + p.a.a) + '</div>' +
-      '<div class="mhk-pair-ref">' + sname(p.a.s) + ' ' + p.a.a + '</div><div class="mhk-pair-v">' + verseHTML(p.a.t) + '</div>' +
-      '<div class="mhk-pair-ref">' + sname(p.b.s) + ' ' + p.b.a + '</div><div class="mhk-pair-v">' + verseHTML(p.b.t) + '</div></div>').join('') +
+    '<div class="mhk-search"><input id="ay-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
+    '<div id="ay-list">' + ayatList('') + '</div>' +
     '</div>' + nav('') + foot + '</div>';
 }
 
+function mawRow(r) {
+  return '<div class="mhk-pair"><div class="mhk-pair-v">' + verseHTML(r.t) + '</div>' +
+    '<div class="mhk-pair-head"><div class="mhk-pair-ref">' + (r.kind === 'letters' ? 'حروف مقطعة · ' : r.kind === 'phrase' ? 'عبارة · ' : '') + occLabel(r.locs.length) + '</div>' + hifzBtn('p:' + r.locs[0].s + ':' + r.locs[0].a) + '</div><div class="mhk-locs">' +
+    r.locs.map((l) => '<a class="mhk-loc" href="#/g/' + l.s + '/' + l.a + '">' + sname(l.s) + ' ' + l.a + '</a>').join('') + '</div>' +
+    '<a class="mhk-link" href="#/g/' + r.locs[0].s + '/' + r.locs[0].a + '">اقرأ الآيات كاملة</a></div>';
+}
+function mawadiList(q) {
+  const toks = qTokens(q);
+  const N = mawNorm();
+  const out = [];
+  D.repeated.forEach((r, i) => { if (!toks.length || qHit(N[i], toks)) out.push(mawRow(r)); });
+  if (!out.length) return emptySearch;
+  const more = (!toks.length && (shown['mawadi'] || 12) < D.repeated.length)
+    ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '';
+  return out.join('') + more;
+}
 function mawadiScreen() {
   const n = shown['mawadi'] || 12;
+  const rows = D.repeated.slice(0, n).map(mawRow).join('');
   return '<div class="mhk-screen">' + heroSmall('/') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات المواضع</div>' +
-    D.repeated.slice(0, n).map((r) => '<div class="mhk-pair"><div class="mhk-pair-v">' + verseHTML(r.t) + '</div>' +
-      '<div class="mhk-pair-head"><div class="mhk-pair-ref">' + (r.kind === 'letters' ? 'حروف مقطعة · ' : r.kind === 'phrase' ? 'عبارة · ' : '') + occLabel(r.locs.length) + '</div>' + hifzBtn('p:' + r.locs[0].s + ':' + r.locs[0].a) + '</div><div class="mhk-locs">' +
-      r.locs.map((l) => '<a class="mhk-loc" href="#/g/' + l.s + '/' + l.a + '">' + sname(l.s) + ' ' + l.a + '</a>').join('') + '</div>' +
-      '<a class="mhk-link" href="#/g/' + r.locs[0].s + '/' + r.locs[0].a + '">اقرأ الآيات كاملة</a></div>').join('') +
+    '<div class="mhk-search"><input id="mw-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
+    '<div id="mw-list">' + (rows || emptySearch) +
     (n < D.repeated.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '') +
-    '</div>' + nav('') + foot + '</div>';
+    '</div></div>' + nav('') + foot + '</div>';
 }
 
 function numbersScreen() {
@@ -2280,6 +2328,14 @@ function renderInner() {
     const aq = document.getElementById('adh-q');
     if (aq) aq.addEventListener('input', adhRunSearch);
   }
+  if (p === '/ayat') {
+    const ayq = document.getElementById('ay-q'), ayl = document.getElementById('ay-list');
+    if (ayq && ayl) ayq.addEventListener('input', function () { ayl.innerHTML = ayatList(ayq.value); });
+  }
+  if (p === '/mawadi') {
+    const mwq = document.getElementById('mw-q'), mwl = document.getElementById('mw-list');
+    if (mwq && mwl) mwq.addEventListener('input', function () { mwl.innerHTML = mawadiList(mwq.value); });
+  }
   if (p === '/words') {
     const q = document.getElementById('q');
     if (q) q.addEventListener('input', () => {
@@ -2517,7 +2573,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '44332c5921';
+const BUILD = 'f9024f5d75';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
