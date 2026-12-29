@@ -589,6 +589,7 @@ body { background: #f4efec; }
     text-align: justify; word-spacing: 0.06em;
 }
 .mhk-mv { border-radius: 4px; }
+.mhk-owner { margin: 14px 0 4px; text-align: center; font-size: .82rem; color: #6b6a52; letter-spacing: .2px; }
 .mhk-due { margin-top: 2px; }
 .mhk-due-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(29,50,38,.08); }
 .mhk-due-row:first-of-type { border-top: 0; }
@@ -791,7 +792,8 @@ function home() {
     tiles.map(([to, ic, name, sub]) => '<a class="mhk-tile" href="' + to + '"><span class="mhk-tile-ico">' + icon(ic, 26) + '</span><span class="mhk-tile-name">' + name + '</span><span class="mhk-tile-sub">' + sub + '</span><span class="mhk-tile-go">' + icon('chevron', 13) + '</span></a>').join('') +
     '</div><div class="mhk-rows">' +
     rows.map(([to, ic, name, sub, count]) => '<a class="mhk-row" href="' + to + '"><span class="mhk-row-ico">' + icon(ic, 19) + '</span><span class="mhk-row-text"><span class="mhk-row-name">' + name + '</span><span class="mhk-row-sub">' + sub + '</span></span>' + (count ? '<span class="mhk-row-count">' + count + '</span>' : '') + '<span class="mhk-row-go">' + icon('chevron', 17) + '</span></a>').join('') +
-    '</div><p class="mhk-meta" style="text-align:center"><a class="mhk-link" href="#/name">تغيير الاسم</a></p>' + nav('#/') + foot + '</div>';
+    '</div><p class="mhk-meta" style="text-align:center"><a class="mhk-link" href="#/name">تغيير الاسم</a></p>' +
+    '<p class="mhk-owner">من إعداد أم مصعب</p>' + nav('#/') + foot + '</div>';
 }
 
 function heroSmall(back) {
@@ -1150,7 +1152,7 @@ function settingsScreen() {
     notifCard() +
     '<div class="mhk-card"><div class="mhk-card-title">حجم خط الآيات</div><div class="mhk-sizes">' +
     sizes.map(([k, label]) => '<button type="button" class="mhk-size' + (qsize === k ? ' is-on' : '') + '" data-act="size" data-v="' + k + '">' + label + '</button>').join('') + '</div></div>' +
-    '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.<br>الأذكار: نصها وتخريجها من حصن المسلم للقحطاني، وكل ذكر تحته تخريجه. والذكر اللي ما اتأكدش لفظه من نسختين مش موجود.</p></div>' +
+    '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة.<br>العدّ: يشمل صيغة الكلمة ومعها «ال» وحروف الجر والعطف المتصلة بها، ولا يشمل بسملة أول السور، ولكل كلمة مدخلها.<br>الأذكار: نصها وتخريجها من حصن المسلم للقحطاني، وكل ذكر تحته تخريجه. والذكر اللي ما اتأكدش لفظه من نسختين مش موجود.<br>التطبيق من إعداد أم مصعب.</p></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">نسخة أولى</div><p class="mhk-meta">الشغال دلوقتي: مكتبة المتشابهات، قائمة الكلمات مع البحث، صفحة الكلمة بمواضعها، الأرقام في القرآن، محفوظاتي، اختبار الحفظ، الموسوعة، والإعدادات.<br>لسه مش شغال: لوحة الإدارة (مقفلة)، وزيادة كلمات جديدة على المجموعة الحالية.</p></div>' +
     '<p class="mhk-meta">المحفوظات وحجم الخط بيتحفظوا على الجهاز ده، ومش بيتزامنوا بين الأجهزة.</p>' +
     '</div>' + nav('#/settings') + foot + '</div>';
@@ -1865,7 +1867,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '21603c7f40';
+const BUILD = '2eae14da06';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'encouragement'];
