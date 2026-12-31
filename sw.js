@@ -1,11 +1,14 @@
 /* محكم service worker: opens with no connection, and still fetches new content */
-const CACHE = 'muhkam-shell-baad62d3';
+const CACHE = 'muhkam-shell-9e3f2c14';
 const SHELL = [
   './', './index.html', './data.json', './adhkar.json',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'
 ];
 const JUZ = [];
 for (let j = 1; j <= 30; j++) JUZ.push('./mushaf/juz-' + (j < 10 ? '0' + j : j) + '.json');
+/* خط كل صفحة من مصحف المدينة: من غيرهم الصفحة اللي ما اتفتحتش قبل كده ما تبانش بخط المطبوع */
+const FONTS = [];
+for (let p = 1; p <= 604; p++) FONTS.push('./fonts/p' + p + '.woff2');
 
 /* one key per file, whatever query string the page used to ask for it */
 function canon(req) {
@@ -30,7 +33,21 @@ self.addEventListener('install', function (event) {
   );
 });
 
-/* after the app is usable, quietly pull the 30 juz files so the whole mushaf reads offline */
+/* بعد ما التطبيق يشتغل: ننزّل الأجزاء كلها. خطوط الصفحات بتتنزّل جزء جزء لما الجزء يتفتح */
+function fillFonts() {
+  return caches.open(CACHE).then(function (cache) {
+    return FONTS.reduce(function (chain, url) {
+      return chain.then(function () {
+        return cache.match(url).then(function (hit) {
+          if (hit) return;
+          return fetch(new Request(url, { cache: 'reload' })).then(function (res) {
+            if (res && res.ok) return cache.put(url, res);
+          }).catch(function () {});
+        });
+      });
+    }, Promise.resolve());
+  }).catch(function () {});
+}
 function fillMushaf() {
   return caches.open(CACHE).then(function (cache) {
     return JUZ.reduce(function (chain, url) {
