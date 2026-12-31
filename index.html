@@ -442,20 +442,26 @@ body { background: #f4efec; }
 .mhk-empty-ico { color: #cbb37e; margin-bottom: 6px; }
 
 /* bottom nav */
-.mhk-nav {
-    flex: none;
-    margin-top: auto;
-    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-    gap: 2px; padding: 8px 4px 10px;
+.mhk-bottom {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 800;
+    max-width: 560px; margin-inline: auto;
     background: linear-gradient(180deg, #072a20, #051f18);
     border-top: 1.5px solid var(--gold-dk);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.mhk-nav {
+    flex: none;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    gap: 2px; padding: 8px 4px 10px;
 }
 .mhk-nav a {
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 6px 2px; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 6px 2px; border-radius: 14px; min-height: 44px;
     font-size: 0.6rem; color: #b9c9bb;
     transition: background-color .16s ease, color .16s ease;
 }
+.mhk-nav-label { display: block; line-height: 1.7; visibility: hidden; }
+.mhk-nav a[aria-current="page"] .mhk-nav-label { visibility: visible; }
 /* التاب المفتوح: أيقونة والاسم جواه في كبسولة فاتحة، مش لون بس — ونفس المقاس بالظبط */
 .mhk-nav a[aria-current="page"] {
     background: var(--acc-pill);
@@ -878,6 +884,11 @@ body { background: #f4efec; }
 html[data-tint="1"] #mhk-tint { display: block; }
 html[data-theme="dark"][data-tint="1"] #mhk-tint { background: rgba(255, 152, 62, 0.07); }
 
+/* الشريط ثابت، فالمحتوى لازم يسيب مساحة بمقاسه في آخر كل شاشة */
+.mhk-sheet, .mhk-sheet-home, .mhk-sheet-mushaf { padding-bottom: calc(var(--barh, 76px) + 10px); }
+/* والشريط نفسه مقاس واحد على كل الشاشات، عشان ما ينطّش لما تتنقل بينها */
+.mhk-screen-home .mhk-nav, .mhk-sheet-mushaf .mhk-nav { padding: 8px 4px 10px; margin-top: 0; }
+
 /* ===== الوضع الليلي ===== */
 html[data-theme="dark"] body { background: #04100b; }
 html[data-theme="dark"] .mhk-app {
@@ -1004,7 +1015,7 @@ html[data-theme="dark"] .mhk-tile-go { color: #241c07; }
 html[data-theme="dark"] .mhk-tas-ring { background: radial-gradient(circle at 50% 38%, #17281f 0%, #101d17 100%); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 0 0 9px #0d1a14; }
 html[data-theme="dark"] .mhk-tas-num { color: #ecd39a; }
 html[data-theme="dark"] .mhk-mushaf-card { background: #0f1c16; }
-html[data-theme="dark"] .mhk-nav { background: linear-gradient(180deg, #071710, #04100b); }
+html[data-theme="dark"] .mhk-bottom { background: linear-gradient(180deg, #071710, #04100b); }
 html[data-theme="dark"] .mhk-nav a[aria-current="page"] {
     background: #17261d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
     color: #f0ead6;
@@ -1328,8 +1339,9 @@ function bar(back) {
 const homeBtn = '<a class="mhk-iconbtn" href="#/" aria-label="الرئيسية">' + icon('home') + '</a>';
 function nav(active) {
   const items = [['#/', 'home', 'الرئيسية'], ['#/adhkar', 'bulb', 'الأذكار'], ['#/saved', 'bookmark', 'محفوظاتي'], ['#/quiz', 'quiz', 'اختبار'], ['#/mushaf', 'book', 'المصحف'], ['#/settings', 'gear', 'الإعدادات']];
-  return '<nav class="mhk-nav" aria-label="أقسام التطبيق">' + items.map(([to, ic, label]) =>
-    '<a href="' + to + '"' + (to === active ? ' aria-current="page"' : '') + '>' + icon(ic, 19) + label + '</a>').join('') + '</nav>';
+  /* الشريط ثابت في الآخر: اسم التاب المفتوح بس بيبان، والباقي أيقونات، ومكان الاسم محجوز عشان الطول ما يتغيرش */
+  return '<div class="mhk-bottom"><nav class="mhk-nav" aria-label="أقسام التطبيق">' + items.map(([to, ic, label]) =>
+    '<a href="' + to + '"' + (to === active ? ' aria-current="page"' : '') + '>' + icon(ic, 19) + '<span class="mhk-nav-label">' + label + '</span></a>').join('') + '</nav>' + '</div>';
 }
 function isHifz(key) { return hifz.indexOf(key) >= 0; }
 function hifzBtn(key) {
@@ -1469,7 +1481,7 @@ function wordsScreen() {
     sizeControl() +
     '<div id="wordlist">' + D.words.map(wordRow).join('') + '</div>' +
     '<p class="mhk-empty" id="noresult" hidden>مفيش كلمة بالاسم ده في المجموعة الحالية.</p>' +
-    '</div>' + nav('#/words') + foot + '</div>';
+    '</div>' + nav('#/words') + '</div>';
 }
 function sizeControl() {
   const sizes = [['sm', 'صغير'], ['md', 'متوسط'], ['lg', 'كبير']];
@@ -1500,7 +1512,7 @@ function wordScreen(id) {
     (n < w.occ.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="' + w.id + '">عرض بقية المواضع (' + (w.occ.length - n) + ')</button>' : '') +
     '<div class="mhk-actions"><button type="button" class="mhk-btn mhk-btn-gold' + (isSaved ? ' is-on' : '') + '" data-act="save" data-id="' + w.id + '" aria-pressed="' + isSaved + '">' + icon('bookmark', 17) + (isSaved ? 'في محفوظاتي' : 'أضف إلى محفوظاتي') + '</button>' +
     '<a href="#/quiz" class="mhk-btn mhk-btn-outline">' + icon('quiz', 17) + 'ابدأ اختبار الحفظ</a></div>' +
-    '</div>' + nav('') + foot + '</div>';
+    '</div>' + nav('') + '</div>';
 }
 
 /* ---------- بحث في نص القرآن: تطبيع الحركات وصور الألف ---------- */
@@ -1539,7 +1551,7 @@ function ayatScreen() {
     '<div class="mhk-sheet"><div class="mhk-sheet-title">متشابهات الآيات</div>' +
     '<div class="mhk-qbox"><input id="ay-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
     '<div id="ay-list">' + ayatList('') + '</div>' +
-    '</div>' + nav('') + foot + '</div>';
+    '</div>' + nav('') + '</div>';
 }
 
 function mawRow(r) {
@@ -1566,7 +1578,7 @@ function mawadiScreen() {
     '<div class="mhk-qbox"><input id="mw-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على كلمة أو جزء آية…"></div>' +
     '<div id="mw-list">' + (rows || emptySearch) +
     (n < D.repeated.length ? '<button type="button" class="mhk-btn mhk-btn-outline" style="width:100%" data-act="more" data-id="mawadi">عرض المزيد</button>' : '') +
-    '</div></div>' + nav('') + foot + '</div>';
+    '</div></div>' + nav('') + '</div>';
 }
 
 function numbersScreen() {
@@ -1583,7 +1595,7 @@ function numbersScreen() {
         (open ? '<ul style="list-style:none;margin:8px 0 0;padding:0">' + g.occ.map((o) => occRow(o, g.id)).join('') + '</ul>' : '') +
         '</div>';
     }).join('') +
-    '</div>' + nav('') + foot + '</div>';
+    '</div>' + nav('') + '</div>';
 }
 
 function fractionsScreen() {
@@ -1602,7 +1614,7 @@ function fractionsScreen() {
         '</div>';
     }).join('') +
     '<p class="mhk-meta">' + (D.fractions || []).length + ' نصيباً في ' + total + ' مرة، في ' + totalPos + ' موضعاً.</p>' +
-    '</div>' + nav('') + foot + '</div>';
+    '</div>' + nav('') + '</div>';
 }
 
 function savedScreen() {
@@ -1630,7 +1642,7 @@ function savedScreen() {
         (occs.length
           ? '<p class="mhk-meta" style="text-align:center;margin:10px 0 2px">' + occs.length + ' موضعاً محفوظاً</p><ul class="mhk-occ-list">' + occList + '</ul>'
           : '')) +
-    '</div>' + nav('#/saved') + foot + '</div>';
+    '</div>' + nav('#/saved') + '</div>';
 }
 
 /* the pool: word blanks, repeated-verse place counts, and verse completions, optionally for one juz' */
@@ -1876,7 +1888,7 @@ function quizScreen() {
       '</div>';
   }
   return '<div class="mhk-screen">' + heroSmall('/') + '<div class="mhk-sheet"><div class="mhk-sheet-title">اختبار الحفظ</div>' + body +
-    '</div>' + nav('#/quiz') + foot + '</div>';
+    '</div>' + nav('#/quiz') + '</div>';
 }
 
 function setSwitchRow(label, act, on) {
@@ -1902,7 +1914,7 @@ function settingsScreen() {
     '<a class="mhk-btn mhk-btn-outline" style="width:100%" href="#/name">تغيير الاسم</a></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">عن التطبيق</div><p class="mhk-meta">محكم — متشابهات القرآن الكريم. تطبيق مجاني لضبط المتشابهات وإتقان الحفظ.<br>نص المصحف: القرآن الكريم بالرسم العثماني، ' + D.meta.ayahs + ' آية، ' + D.meta.surahs + ' سورة، برواية حفص عن عاصم. وأسماء السور وأرقام الآيات كلها من النص نفسه.<br>اللي في النسخة دي: <b>' + D.words.length + '</b> مدخلاً · <b>' + D.pairs.length + '</b> زوجاً من الآيات المتشابهة · <b>' + D.repeated.length + '</b> آية متكررة · <b>' + D.numbers.length + '</b> عدداً.<br>التطبيق من إعداد أم مصعب.</p></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">نسخة أولى</div><p class="mhk-meta">الشغال دلوقتي: مكتبة المتشابهات، قائمة الكلمات مع البحث، صفحة الكلمة بمواضعها، الأرقام في القرآن، محفوظاتي، اختبار الحفظ، عدّاد التسبيح، والإعدادات.<br>لسه مش شغال: لوحة الإدارة (مقفلة)، وزيادة كلمات جديدة على المجموعة الحالية.</p></div>' +
-    '</div>' + nav('#/settings') + foot + '</div>';
+    '</div>' + nav('#/settings') + '</div>';
 }
 function fontScreen() {
   const sizes = [['sm', 'صغير'], ['md', 'متوسط'], ['lg', 'كبير']];
@@ -1912,7 +1924,7 @@ function fontScreen() {
     FS_STEPS.map(([k, label]) => '<button type="button" class="mhk-size' + (fscale === k ? ' is-on' : '') + '" data-act="fs" data-v="' + k + '">' + label + '</button>').join('') + '</div></div>' +
     '<div class="mhk-card"><div class="mhk-card-title">حجم خط الآيات</div><div class="mhk-sizes">' +
     sizes.map(([k, label]) => '<button type="button" class="mhk-size' + (qsize === k ? ' is-on' : '') + '" data-act="size" data-v="' + k + '">' + label + '</button>').join('') + '</div></div>' +
-    '</div>' + nav('#/settings') + foot + '</div>';
+    '</div>' + nav('#/settings') + '</div>';
 }
 function paperDot(k) {
   if (k === 'auto') return '<span class="mhk-dot" style="border-style:dashed"></span>';
@@ -1927,7 +1939,7 @@ function colorsScreen() {
     '<div class="mhk-card"><div class="mhk-card-title">ورق المصحف</div><div class="mhk-sizes">' +
     PAPER_LABELS.map(([k, label]) => '<button type="button" class="mhk-size mhk-colorchip' + (paper === k ? ' is-on' : '') + '" data-act="paper" data-v="' + k + '">' + paperDot(k) + label + '</button>').join('') +
     '</div></div>' +
-    '</div>' + nav('#/settings') + foot + '</div>';
+    '</div>' + nav('#/settings') + '</div>';
 }
 function nameScreen(edit) {
   const v = profile || { first: '', family: '' };
@@ -1943,7 +1955,7 @@ function nameScreen(edit) {
 }
 
 function notFound() {
-  return '<div class="mhk-screen">' + heroSmall('/') + '<div class="mhk-sheet"><div class="mhk-empty">الصفحة دي مش موجودة.<div style="margin-top:12px"><a href="#/" class="mhk-btn mhk-btn-gold">الرئيسية</a></div></div></div>' + nav('') + foot + '</div>';
+  return '<div class="mhk-screen">' + heroSmall('/') + '<div class="mhk-sheet"><div class="mhk-empty">الصفحة دي مش موجودة.<div style="margin-top:12px"><a href="#/" class="mhk-btn mhk-btn-gold">الرئيسية</a></div></div></div>' + nav('') + '</div>';
 }
 
 
@@ -2071,7 +2083,7 @@ function planScreen() {
   const plan = readPlan();
   if (!plan || !plan.start) {
     return '<div class="mhk-screen">' + heroSmall('/') + '<div class="mhk-sheet"><div class="mhk-sheet-title">خطة الحفظ</div>' +
-      planSetup() + '</div>' + nav('#/plan') + foot + '</div>';
+      planSetup() + '</div>' + nav('#/plan') + '</div>';
   }
   const t = planToday(plan);
   const done = planDoneToday(plan);
@@ -2088,7 +2100,7 @@ function planScreen() {
     (dueShown.length ? '<div class="mhk-card"><div class="mhk-card-title">مراجعة مستحقة' + (t.due.length > dueShown.length ? ' (' + t.due.length + ')' : '') + '</div>' + planRows(dueShown, plan) + '</div>' : '') +
     '<div class="mhk-tip"><span class="mhk-tip-ico">' + icon('bulb', 22) + '</span><span><span class="mhk-tip-title">قاعدة الخطة</span><span class="mhk-tip-text">الفواصل (يوم، ٣، ٧، ٢١، ٦٠) طريقة دراسة، مش جدول شرعي؛ غيّرها زي ما يريحك. والصفحات بتتقري من مصحفك، والخطة بتقولك تقرا إيه النهاردة.</span></span></div>' +
     '<button type="button" class="mhk-mini" data-act="plan-edit" style="margin-top:6px">تعديل الخطة</button>' +
-    '</div>' + nav('#/plan') + foot + '</div>';
+    '</div>' + nav('#/plan') + '</div>';
 }
 
 /* every verse that belongs with this one, from the groups the app already computes */
@@ -2126,7 +2138,7 @@ function groupScreen(s, a) {
   return '<div class="mhk-screen">' + heroSmall('/') + '<div class="mhk-sheet"><div class="mhk-sheet-title">مجموعة المتشابه</div>' +
     '<p class="mhk-meta" style="text-align:center;margin-top:-6px">الآية: ' + esc(sname(s)) + ' ' + a + '</p>' + body +
     '<div class="mhk-tip"><span class="mhk-tip-ico">' + icon('bulb', 22) + '</span><span><span class="mhk-tip-title">معنى التجميع</span><span class="mhk-tip-text">التجميع محسوب من النص: تكرار حرفي لنفس الآية، أو آيتين الفارق بينهما كلمة واحدة، أو كلمة من قائمة محكم. مش نظام ألوان من مصحف مطبوع.</span></span></div>' +
-    '</div>' + nav('') + foot + '</div>';
+    '</div>' + nav('') + '</div>';
 }
 
 /* what she keeps getting wrong in the quiz */
@@ -2203,7 +2215,7 @@ function mistakesScreen() {
           : '<p class="mhk-meta" style="text-align:center">مفيش حاجة مستحقة دلوقتي.</p>')
       : '<div class="mhk-empty"><div class="mhk-empty-ico">' + icon('quiz', 34) + '</div>مفيش حاجة متسجلة.</div>' +
         '<a class="mhk-btn mhk-btn-gold" href="#/quiz" style="display:block;text-align:center">افتح الاختبار</a>') +
-    '</div>' + nav('') + foot + '</div>';
+    '</div>' + nav('') + '</div>';
 }
 
 /* ---------- mushaf (reading) ---------- */
@@ -2503,7 +2515,7 @@ function mushafScreen() {
     '<label class="mhk-field"><span>جزء</span><select id="mushaf-juz" data-act="mushaf-juz">' + juzOpts + '</select></label>' +
     '</div>' +
     '<div class="mhk-card mhk-mushaf-card" id="mushaf-card"><div id="mushaf-body"></div></div>' +
-    nav('#/mushaf') + foot +
+    nav('#/mushaf') +
     '</div></div>';
 }
 
@@ -2528,7 +2540,7 @@ function tasbihScreen() {
     '<button type="button" class="mhk-tas-tap" data-act="tas-inc" aria-label="اضغط للتسبيح">' +
     '<span class="mhk-tas-ring"><span class="mhk-tas-num" id="tas-num">' + n + '</span><span class="mhk-tas-hint">اضغط للتسبيح</span></span></button>' +
     '<div class="mhk-tas-foot"><button type="button" class="mhk-tas-reset" data-act="tas-reset">تصفير</button></div>' +
-    '</div>' + nav(null) + foot + '</div>';
+    '</div>' + nav(null) + '</div>';
 }
 /* ---------- أبواب الأذكار: ١١ باباً + جميع الأذكار ---------- */
 const ADH_CATS = [
@@ -2598,14 +2610,14 @@ function adhkarScreen() {
     '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار حصن المسلم</div>' +
     '<div class="mhk-qbox"><input id="adh-q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على ذكر أو باب…"></div>' +
     '<div id="adh-results" hidden></div>' +
-    '<div id="adh-groups">' + body + '</div></div>' + nav('#/adhkar') + foot + '</div>';
+    '<div id="adh-groups">' + body + '</div></div>' + nav('#/adhkar') + '</div>';
 }
 function adhkarCatScreen(id) {
   loadAdhkar();
   if (!adhkar.data) {
     return '<div class="mhk-screen">' + heroSmall('/adhkar') +
       '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار</div>' +
-      '<p class="mhk-meta" style="text-align:center;padding:18px 0">بتحمّل الأذكار…</p></div>' + nav('#/adhkar') + foot + '</div>';
+      '<p class="mhk-meta" style="text-align:center;padding:18px 0">بتحمّل الأذكار…</p></div>' + nav('#/adhkar') + '</div>';
   }
   let cat = ADH_CATS.filter((c) => c.id === id)[0];
   if (id === 'all') cat = { id: 'all', name: 'جميع الأذكار', ic: 'layers', idx: adhkar.data.chapters.map((c, i) => i) };
@@ -2613,7 +2625,7 @@ function adhkarCatScreen(id) {
   return '<div class="mhk-screen">' + heroSmall('/adhkar') +
     '<div class="mhk-sheet"><div class="mhk-sheet-title">' + cat.name + '</div>' +
     '<div class="mhk-grid2">' + cat.idx.map(adhChapterTile).join('') + '</div></div>' +
-    nav('#/adhkar') + foot + '</div>';
+    nav('#/adhkar') + '</div>';
 }
 const adhCounts = read('muhkam.adhcount.v1', {}) || {};
 /* الأذكار يومية: العدّاد يبدأ من جديد كل يوم، واليوم مربوط بتاريخه */
@@ -2634,7 +2646,7 @@ function adhkarChapter(i) {
   if (!adhkar.data) {
     return '<div class="mhk-screen">' + heroSmall('/') +
       '<div class="mhk-sheet"><div class="mhk-sheet-title">أذكار</div>' +
-      '<p class="mhk-meta" style="text-align:center;padding:18px 0">بتحمّل الأذكار…</p></div>' + nav('#/') + foot + '</div>';
+      '<p class="mhk-meta" style="text-align:center;padding:18px 0">بتحمّل الأذكار…</p></div>' + nav('#/') + '</div>';
   }
   const c = adhkar.data.chapters[i];
   if (!c) return notFound();
@@ -2659,7 +2671,7 @@ function adhkarChapter(i) {
     '<p class="mhk-meta" style="text-align:center;margin:0 0 10px">' + c.a.length + ' ذكر</p>' +
     cards + closing + '<p style="text-align:center;margin:14px 0 0"><a class="mhk-btn" href="#/adhkar">رجوع للأبواب</a></p>' +
     '<p style="text-align:center;margin:10px 0 0"><button type="button" class="mhk-adh-reset" data-act="adh-reset" data-i="' + i + '">ابدأ الباب من جديد</button></p>' +
-    '</div>' + nav('#/adhkar') + foot + '</div>';
+    '</div>' + nav('#/adhkar') + '</div>';
 }
 function adhNorm(t) {
   return String(t)
@@ -2756,7 +2768,11 @@ window.addEventListener('scroll', function () {
     rememberHere();
   }, 150);
 }, { passive: true });
-function render() { renderInner(); renderStaleBar(); syncQuizTimer(); }
+function syncBarSpace() {
+  const b = document.querySelector('.mhk-bottom');
+  if (b) document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px');
+}
+function render() { renderInner(); renderStaleBar(); syncQuizTimer(); syncBarSpace(); }
 let mushafSpot = null;
 function renderInner() {
   applyLook();
@@ -3101,7 +3117,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'aac5535f';
+const BUILD = 'baad62d3';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
@@ -3204,6 +3220,8 @@ function checkBuild(force) {
     .catch(function () {});
 }
 checkBuild(true);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncBarSpace).catch(function () {});
+window.addEventListener('resize', syncBarSpace);
 setInterval(maybeNotify, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBuild(false); });
 window.addEventListener('pageshow', function (e) { if (e.persisted) checkBuild(true); });
