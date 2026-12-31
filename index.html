@@ -40,6 +40,7 @@ body { background: #f4efec; }
     --qsize: 1.05rem;
     --acc-line: rgba(217, 180, 90, 0.28);
     --acc-soft: rgba(217, 180, 90, 0.16);
+    --acc-pill: rgba(217, 180, 90, 0.24);
 
     margin: 0 auto;
     width: 100%;
@@ -451,12 +452,15 @@ body { background: #f4efec; }
 }
 .mhk-nav a {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 6px 2px; border-radius: 12px;
+    padding: 6px 2px; border-radius: 14px;
     font-size: 0.6rem; color: #b9c9bb;
+    transition: background-color .16s ease, color .16s ease;
 }
+/* التاب المفتوح: أيقونة والاسم جواه في كبسولة فاتحة، مش لون بس — ونفس المقاس بالظبط */
 .mhk-nav a[aria-current="page"] {
-    background: linear-gradient(180deg, var(--gold-lt), var(--gold));
-    color: #2b2208; font-weight: 700;
+    background: var(--acc-pill);
+    box-shadow: inset 0 0 0 1px var(--acc-line);
+    color: var(--gold-lt); font-weight: 700;
 }
 .mhk-foot {
     flex: none;
@@ -1001,6 +1005,10 @@ html[data-theme="dark"] .mhk-tas-ring { background: radial-gradient(circle at 50
 html[data-theme="dark"] .mhk-tas-num { color: #ecd39a; }
 html[data-theme="dark"] .mhk-mushaf-card { background: #0f1c16; }
 html[data-theme="dark"] .mhk-nav { background: linear-gradient(180deg, #071710, #04100b); }
+html[data-theme="dark"] .mhk-nav a[aria-current="page"] {
+    background: #17261d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    color: #f0ead6;
+}
 html[data-theme="dark"] .mhk-foot { background: #04100b; color: #86998a; }
 html[data-theme="dark"] .mhk-link { color: #cfe0d2; }
 html[data-theme="dark"] .mhk-stale { background: #2a2410; color: #e8d9a8; }
@@ -1060,10 +1068,10 @@ let fscale = String(read('muhkam.fs.v1', '1'));
 if (!FS_STEPS.some((x) => x[0] === fscale)) fscale = '1';
 /* ---------- المظهر: الوضع الليلي، راحة العين، الألوان ---------- */
 const ACCENTS = {
-  gold:    { mid: '#d9b45a', lt: '#f2dda6', dk: '#9c7a30', line: 'rgba(217, 180, 90, 0.28)', soft: 'rgba(217, 180, 90, 0.16)' },
-  copper:  { mid: '#cf8a56', lt: '#f2d3b6', dk: '#8f5330', line: 'rgba(207, 138, 86, 0.28)', soft: 'rgba(207, 138, 86, 0.16)' },
-  emerald: { mid: '#6fc095', lt: '#c8efd9', dk: '#3a7a58', line: 'rgba(111, 192, 149, 0.28)', soft: 'rgba(111, 192, 149, 0.16)' },
-  lapis:   { mid: '#8ba6d4', lt: '#d5e3f8', dk: '#4a6392', line: 'rgba(139, 166, 212, 0.28)', soft: 'rgba(139, 166, 212, 0.16)' }
+  gold:    { mid: '#d9b45a', lt: '#f2dda6', dk: '#9c7a30', line: 'rgba(217, 180, 90, 0.28)', soft: 'rgba(217, 180, 90, 0.16)', pill: 'rgba(217, 180, 90, 0.24)' },
+  copper:  { mid: '#cf8a56', lt: '#f2d3b6', dk: '#8f5330', line: 'rgba(207, 138, 86, 0.28)', soft: 'rgba(207, 138, 86, 0.16)', pill: 'rgba(207, 138, 86, 0.24)' },
+  emerald: { mid: '#6fc095', lt: '#c8efd9', dk: '#3a7a58', line: 'rgba(111, 192, 149, 0.28)', soft: 'rgba(111, 192, 149, 0.16)', pill: 'rgba(111, 192, 149, 0.24)' },
+  lapis:   { mid: '#8ba6d4', lt: '#d5e3f8', dk: '#4a6392', line: 'rgba(139, 166, 212, 0.28)', soft: 'rgba(139, 166, 212, 0.16)', pill: 'rgba(139, 166, 212, 0.24)' }
 };
 const ACCENT_LABELS = [['gold', 'ذهبي'], ['copper', 'نحاسي'], ['emerald', 'زمردي'], ['lapis', 'لازوردي']];
 const PAPER_LABELS = [['auto', 'تلقائي'], ['cream', 'كريمي'], ['white', 'أبيض']];
@@ -1090,6 +1098,7 @@ function applyLook() {
     el.style.setProperty('--gold-dk', theme === 'dark' ? a.mid : a.dk);
     el.style.setProperty('--acc-line', a.line);
     el.style.setProperty('--acc-soft', a.soft);
+    el.style.setProperty('--acc-pill', a.pill);
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#04100b' : '#072a20');
@@ -3092,7 +3101,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = 'bdcfd431';
+const BUILD = 'aac5535f';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
