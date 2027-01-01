@@ -2360,17 +2360,23 @@ function mushafPageHTML(page) {
       const ay = mushafAyah(s, a);
       const glyph = page.glyphs && ay;
       if (w < 0) {
-        parts.push(glyph && ay.ce ? '<span class="mhk-aya2">' + esc(ay.ce) + '</span>'
+        const mfont = (glyph && ay.fp && ay.fp !== page.p)
+          ? ' style="font-family:\'mushaf-v2-' + ay.fp + '\',var(--quran)"' : '';
+        parts.push(glyph && ay.ce ? '<span class="mhk-aya2"' + mfont + '>' + esc(ay.ce) + '</span>'
           : '<span class="mhk-aya">' + arNum(a) + '</span>');
         return;
       }
       const words = ay ? (ay.wt || ayahWords(ay.t)) : [];
-      const txt = glyph && ay.cv ? (ay.cv[w] || '') : (words[w] || '');
+      /* رمز الكلمة وخطّها من الصفحة اللي الكلمة مطبوعة فيها فعلاً؛ ولو مفيش رمز نرسم الحروف — كلمة مش تختفي أبداً */
+      const code = (glyph && ay.cv) ? (ay.cv[w] || '') : '';
+      const txt = glyph ? (code || words[w] || '') : (words[w] || '');
+      const tfont = (glyph && tok.length > 3 && tok[3] !== page.p)
+        ? ' style="font-family:\'mushaf-v2-' + tok[3] + '\',var(--quran)"' : '';
       const isMut = mut.has(s + ':' + a);
       const isSpot = spot && spot.s === s && spot.a === a;
       parts.push('<span class="mhk-w' + (isMut ? ' is-mut' : '') + (isSpot ? ' is-spot' : '') +
         '" id="mw-' + s + '-' + a + '-' + w + '" data-act="mw" data-s="' + s + '" data-a="' + a + '" data-w="' + w + '"' +
-        (glyph ? ' aria-label="' + esc(words[w] || '') + '"' : '') + '>' + esc(txt) + '</span>');
+        (glyph ? ' aria-label="' + esc(words[w] || '') + '"' : '') + tfont + '>' + esc(txt) + '</span>');
     });
     const lastTok = slot[slot.length - 1];
     const suAyat = (D.surahs[(lastTok[0] || 1) - 1] || {}).ayat;
@@ -2436,7 +2442,10 @@ function loadJuzFonts(j, cb) {
   const finish = function () {
     const cbs = JUZ_DL[j] || [];
     delete JUZ_DL[j];
-    if (okAll) JUZ_FONT[j] = 1; else JUZ_TRIED[j] = 0;
+    if (okAll) {
+      JUZ_FONT[j] = 1;
+      pagesOfJuz(j).forEach(function (pp) { loadMushafFont(pp, function () {}); });
+    } else JUZ_TRIED[j] = 0;
     try { window.__mhkJuzReady = { j: j, ms: Math.round(performance.now()) }; } catch (e) {}
     cbs.forEach(function (f) { try { f(!!okAll); } catch (e) {} });
   };
@@ -2461,6 +2470,23 @@ function loadMushafFont(p, cb) {
     document.fonts.load('20px "' + fam + '"').then(function (f) { done(!!(f && f.length)); })
       .catch(function () { done(false); });
   } else done(false);
+}
+/* الصفحة ممكن تحتاج أكتر من خط: آية بتعدّي على صفحتين بتتقري بخط الصفحتين */
+function pageFamilies(page) {
+  const m = {};
+  m[page.p] = 1;
+  (page.ayat || []).forEach(function (a) { if (a.fp) m[a.fp] = 1; });
+  (page.lines || []).forEach(function (slot) {
+    if (Array.isArray(slot)) slot.forEach(function (t) { if (t.length > 3 && t[3]) m[t[3]] = 1; });
+  });
+  return Object.keys(m).map(Number);
+}
+function ensureMushafFonts(list, cb) {
+  let left = list.length, okAll = true;
+  if (!left) { cb(true); return; }
+  list.forEach(function (f) {
+    loadMushafFont(f, function (ok) { if (!ok) okAll = false; if (--left === 0) cb(okAll); });
+  });
 }
 /* صفحة المطبوع: ١٥ سطراً ثابتة، والسطور مقطوعة على حدود كلمات المصحف المطبوع.
    حجم واحد للصفحة: أكبر حجم يخلّي أطول سطر داخل عرض العمود،
@@ -2552,23 +2578,26 @@ function mushafBody() {
   if (!page) { box.innerHTML = '<p class="mhk-meta" style="text-align:center">الصفحة مش موجودة.</p>'; return; }
   if (page.lines) {
     if (MFONT_MODE === 'single') page.glyphs = false;
-    else if (JUZ_FONT[jz]) {
-      page.glyphs = true;
-      /* إعلان خط الصفحة من الكاش (فوري) ولو فشل نرجع لخط التطبيق */
-      loadMushafFont(p, function (ok) {
-        if (!ok && page.glyphs) { page.glyphs = false; if (mushaf.page === p) mushafBody(); }
-      });
-    }
-    else if (!JUZ_FONT[jz] && !JUZ_TRIED[jz]) {
-      /* خطوط الجزء بتتنزّل أول ما الجزء يتفتح، والصفحة بتتعرض فوراً بخط التطبيق
-         وبعدين تتبدّل لخط المطبوع من غير ما تتحرّك */
-      JUZ_TRIED[jz] = 1;
-      window.__mhkDbg = { jz: jz, p: p, pages: pagesOfJuz(jz).length, juzmap: !!JUZ_MAP };
-      cachedUrl('fonts/p' + p + '.woff2').then(function (hit) {
-        window.__mhkDbg.hit = hit;
-        if (hit) { JUZ_FONT[jz] = 1; if (mushaf.page === p) mushafBody(); return; }
-        loadJuzFonts(jz, function (ok) { if (ok && mushaf.page === p) mushafBody(); });
-      });
+    else {
+      /* الصفحة ما بتترسمش بخط المطبوع غير لما خطوطها تكون جاهزة فعلاً.
+         قبل كده بتترسم بحروف عادية — كلمة مش تختفي ولا لثانية. */
+      const fams = pageFamilies(page);
+      const ready = fams.every(function (f) { return MFONT['mushaf-v2-' + f] === true; });
+      if (ready) page.glyphs = true;
+      else {
+        page.glyphs = false;
+        if (!JUZ_FONT[jz] && !JUZ_TRIED[jz]) {
+          JUZ_TRIED[jz] = 1;
+          window.__mhkDbg = { jz: jz, p: p, pages: pagesOfJuz(jz).length, juzmap: !!JUZ_MAP };
+          cachedUrl('fonts/p' + p + '.woff2').then(function (hit) {
+            window.__mhkDbg.hit = hit;
+            if (hit) JUZ_FONT[jz] = 1; else loadJuzFonts(jz, function () {});
+          });
+        }
+        ensureMushafFonts(fams, function (ok) {
+          if (ok && mushaf.page === p) { for (const k in MUSHAF_HTML) delete MUSHAF_HTML[k]; mushafBody(); }
+        });
+      }
     }
     window.__mhkFallback = !page.glyphs;
     const ck = mushafSpot ? '' : 'p' + p + (page.glyphs ? 'g' : 'u');
@@ -3258,7 +3287,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', render);
 
 /* ---------- live content: data.json ---------- */
-const BUILD = '99693e01';
+const BUILD = 'f474c981';
 const DATA_URL = './data.json';
 const DATA_KEY = 'muhkam.data.v1';
 const DATA_FIELDS = ['words', 'numbers', 'fractions', 'pairs', 'repeated', 'juzQuiz', 'pairQuiz', 'encouragement'];
